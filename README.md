@@ -68,10 +68,10 @@ This base image provides:
 - **Ubuntu 22.04 LTS (Jammy ARM64)** optimized for Raspberry Pi 5.
 - **ROS 2 Humble** with colcon and developer tooling.
 - **MAVROS & GeographicLib** datasets pre-configured.
-- **Sony IMX500 AI Camera** runtime and driver dependencies for onboard computer vision and tagging.
+- **Sony IMX500 AI Camera** runtime and driver dependencies for optional onboard computer vision, object detection, and tagging. *(Note: The core swarm formation system is position-based and operates independently of the camera. The camera stack is an optional payload capability).*
 - **FastDDS** client/server CLI tooling.
 
-In the compose configurations, this image is tagged as `alien_image:swarm`. Refer to [docs/docker-image.md](docs/docker-image.md) for build, tag, and deployment instructions.
+In the compose configurations, this image is tagged locally as `alien_image:swarm`. Because this image is not hosted on Docker Hub, users must clone [ros2-imx500-rpi5](https://github.com/Abhinmadhu01/ros2-imx500-rpi5) and build it locally. Refer to [docs/docker-image.md](docs/docker-image.md) for step-by-step build and transfer instructions.
 
 ---
 
@@ -242,12 +242,15 @@ Refer to [docs/FORMATION_TUNING.md](docs/FORMATION_TUNING.md) for tuning formula
 
 ## Network Configuration
 
-The system uses FastDDS Discovery Server over unicast UDP on port `11811` hosted on the Leader Pi (`192.168.0.50`).
+The system uses **FastDDS Discovery Server** over unicast UDP on port `11811` hosted on the Leader Pi (`192.168.0.50`).
 
 ```
 ROS_DOMAIN_ID=42
 ROS_DISCOVERY_SERVER=192.168.0.50:11811
 ```
+
+> **Why FastDDS Discovery Server?**
+> In standard ROS 2 setups, default DDS discovery uses UDP multicast. During field trials with consumer 5GHz access points (tested with TP-Link 5GHz routers), multicast packet bursts caused severe router buffer overflows, leading to connection dropouts and forcing the WiFi router to restart. Switching to FastDDS Discovery Server (unicast UDP) completely solved this, providing rock-solid wireless stability without multicast overhead.
 
 For full routing instructions, client XML files, and custom subnet setup, see [docs/NETWORK_SETUP.md](docs/NETWORK_SETUP.md).
 
