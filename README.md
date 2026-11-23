@@ -204,7 +204,7 @@ Ensure flight controllers have unique system IDs and matching baud rates:
 - **Follower R**: `SYSID_THISMAV = 51`, `SERIAL0_BAUD = 921600`
 
 ### Launch Swarm on Drones
-On each companion computer, launch the container stack:
+On each companion computer, launch the container stack (ensure the volume mount path in `docker-compose.yaml` matches your local workspace directory):
 
 ```bash
 # On Leader Pi (192.168.0.50)
@@ -216,6 +216,12 @@ cd ~/alien_ws/Follower_L/compose_swarm/ && docker compose up -d
 # On Follower R Pi
 cd ~/alien_ws/Follower_r/compose_swarm/ && docker compose up -d
 ```
+
+### Operational Flight Sequence
+1. Take off the Leader drone to a stable hover at approximately 10 m altitude.
+2. Take off both Follower drones simultaneously to hover altitude.
+3. Switch both followers to GUIDED mode — they automatically ingress into their left and right V-formation slots.
+4. Pilot the leader; followers maintain V-formation dynamically.
 
 Refer to [docs/FIELD_DEPLOYMENT.md](docs/FIELD_DEPLOYMENT.md) for the complete field operating procedure.
 

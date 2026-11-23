@@ -35,6 +35,14 @@ Configure the following parameters via Mission Planner or QGroundControl on each
    - GCS Computer: `192.168.0.107`
 3. Verify ping reachability between all nodes.
 
+### 4. Adjust Workspace Volume Mounts (If Needed)
+In the provided `docker-compose.yaml` files, the host path `/home/rpios5/alien_ws/drone_swarm` corresponds to the development setup on Raspberry Pi OS:
+```yaml
+volumes:
+  - /home/rpios5/alien_ws/drone_swarm:/home/ros/drone_swarm/:rw
+```
+If your username or workspace directory is different on your Raspberry Pi, update this path to your local directory (e.g., `/home/<your-user>/<your-path>/drone_swarm`) or use relative paths before starting the containers.
+
 ---
 
 ## Deployment Steps
@@ -87,15 +95,32 @@ ros2 service call /mavros/set_stream_rate mavros_msgs/srv/StreamRate \
 - [ ] 3D GPS lock acquired on all three flight controllers.
 - [ ] RC link verified with instant manual mode override tested.
 
-### 7. Flight Operation
-1. Arm and take off the Leader drone in LOITER or AUTO mode to the desired altitude.
-2. Ensure both followers have acquired their local position origin.
-3. Switch follower flight controllers to GUIDED mode.
-4. As the leader maneuvers, follower nodes will stream local position setpoints at 20 Hz to maintain the V-formation.
+### 7. Flight Operation and Takeoff Sequence
+
+Execute the following sequential flight procedure:
+
+1. **Leader Takeoff (Phase 1)**:
+   - Arm and take off the **Leader drone** in LOITER or ALT_HOLD mode.
+   - Climb to an operational hover altitude of approximately **10 meters** and verify stable hover.
+   - Confirm in QGroundControl that the leader local position telemetry (`/leader/local_position/pose`) is active and steady.
+
+2. **Followers Takeoff (Phase 2)**:
+   - Arm and take off both **Follower L and Follower R simultaneously** in LOITER or ALT_HOLD mode to hover altitude.
+   - Allow both followers to establish steady hover and acquire their local EKF origin.
+
+3. **Engage Autonomous Formation (Phase 3)**:
+   - Switch both follower flight controllers into **GUIDED mode** via RC flight mode switches or QGroundControl.
+   - Once GUIDED mode is active, the formation nodes automatically begin streaming local position setpoints at 20 Hz.
+   - Both followers will automatically translate from their hover spots into their respective assigned positions (Follower L to the left-rear wing, Follower R to the right-rear wing).
+
+4. **Swarm Manoeuvring (Phase 4)**:
+   - Pilot or command the Leader drone along desired flight paths, waypoints, or manual maneuvers.
+   - As the Leader translates and yaws, both followers will dynamically adjust their position setpoints in real-time to preserve the 45-degree V-formation geometry.
 
 ### 8. Landing Procedure
-1. Command the Leader drone to land (LAND or RTL mode).
-2. Command the follower drones to LAND or RTL mode.
+1. Disengage formation by switching both follower drones from GUIDED mode to **LOITER**, **LAND**, or **RTL**.
+2. Command the Leader drone to land (LAND or RTL mode).
+3. Land both followers safely. In emergency conditions, manual RC flight mode switch overrides GUIDED mode immediately.
 
 ---
 
