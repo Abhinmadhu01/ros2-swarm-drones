@@ -1,66 +1,67 @@
 # Field Deployment Guide
 
-Step-by-step guide for deploying the 3-drone swarm on real hardware.
+Step-by-step procedures for deploying the 3-drone swarm system on physical hardware.
 
-> ⚠️ **SAFETY WARNING**: Always have a safety pilot with RC override for each drone. Test in an open area away from people. Follow all local drone regulations.
+> [!WARNING]
+> SAFETY WARNING: Always maintain individual RC manual override for each drone with dedicated safety pilots. Conduct tests in an open, cleared area in compliance with local aviation regulations.
+
+---
 
 ## Hardware Setup
 
 ### Per-Drone Assembly
-
 Each drone requires:
-1. **Flight Controller** (ArduPilot Copter) with unique sysid configured
-2. **Companion Computer** (Raspberry Pi 4/5) running Ubuntu 22.04
-3. **USB connection** between FC and Pi (`/dev/ttyACM0`)
-4. **WiFi** connection to the swarm network
+1. Multirotor flight controller running ArduPilot Copter.
+2. Companion computer (Raspberry Pi 5) running Ubuntu 22.04 with Docker installed.
+3. USB data cable connecting the flight controller USB port to the Raspberry Pi 5 (`/dev/ttyACM0`).
+4. High-gain WiFi antenna or onboard connection to the swarm access point.
 
-### ArduPilot Configuration
+### Autopilot Parameter Configuration
+Configure the following parameters via Mission Planner or QGroundControl on each flight controller:
 
-Set these parameters on each flight controller:
-
-| Parameter | Leader | Follower L | Follower R |
-|-----------|--------|------------|------------|
-| `SYSID_THISMAV` | 50 | 52 | 51 |
-| `SERIAL0_BAUD` | 921600 | 921600 | 921600 |
-| `SR0_POSITION` | 10 | 10 | 10 |
-| `SR0_EXTRA1` | 10 | 10 | 10 |
+| Parameter | Leader | Follower L | Follower R | Notes |
+|-----------|--------|------------|------------|-------|
+| `SYSID_THISMAV` | 50 | 52 | 51 | Unique MAVLink system ID |
+| `SERIAL0_BAUD` | 921600 | 921600 | 921600 | High baud rate for USB MAVLink |
+| `SR0_POSITION` | 10 | 10 | 10 | 10 Hz position telemetry stream |
+| `SR0_EXTRA1` | 10 | 10 | 10 | 10 Hz attitude telemetry stream |
 
 ### Network Setup
+1. Deploy a 5GHz wireless access point.
+2. Assign static IP addresses:
+   - Leader Pi: `192.168.0.50`
+   - Follower L Pi: `192.168.0.x`
+   - Follower R Pi: `192.168.0.x`
+   - GCS Computer: `192.168.0.107`
+3. Verify ping reachability between all nodes.
 
-1. Configure a WiFi router/access point
-2. Assign static IPs to each Pi:
-   - Leader: `192.168.0.50`
-   - Follower L: pick a static IP
-   - Follower R: pick a static IP
-3. Verify all Pis can ping each other
+---
 
 ## Deployment Steps
 
-### 1. SSH into Leader Pi and Start
-
+### 1. Launch Leader Stack
 ```bash
 ssh rpios5@192.168.0.50
 cd ~/alien_ws/Leader_drone/compose_swarm/
 docker compose up -d
 ```
 
-### 2. SSH into Follower L Pi and Start
-
+### 2. Launch Follower L Stack
 ```bash
 ssh rpios5@<followerL-ip>
 cd ~/alien_ws/Follower_L/compose_swarm/
 docker compose up -d
 ```
 
-### 3. SSH into Follower R Pi and Start
-
+### 3. Launch Follower R Stack
 ```bash
 ssh rpios5@<followerR-ip>
 cd ~/alien_ws/Follower_r/compose_swarm/
 docker compose up -d
 ```
 
-### 4. Verify MAVROS Connections
+### 4. Verify MAVROS Telemetry Link
+Verify that each MAVROS node has connected to its flight controller:
 
 ```bash
 docker logs mavros_leader 2>&1 | grep "CON:"
@@ -68,41 +69,39 @@ docker logs mavros_followerL 2>&1 | grep "CON:"
 docker logs mavros_followerR 2>&1 | grep "CON:"
 ```
 
-All should show `CON: Got HEARTBEAT`.
+Expected output: `CON: Got HEARTBEAT`.
 
-### 5. Set Stream Rates (if needed)
+### 5. Verify Stream Rate Configuration
+If position streams are below 10 Hz, invoke the stream rate service:
 
 ```bash
 ros2 service call /mavros/set_stream_rate mavros_msgs/srv/StreamRate \
   "{stream_id: 0, message_rate: 10, on_off: true}"
 ```
 
-### 6. Pre-flight Checks
+### 6. Pre-Flight Verification Checklist
+- [ ] All 3 companion computers online and reachable via ping.
+- [ ] MAVROS nodes showing active heartbeat.
+- [ ] Leader pose topic active (`/leader/local_position/pose`).
+- [ ] Both follower nodes logging startup parameters.
+- [ ] 3D GPS lock acquired on all three flight controllers.
+- [ ] RC link verified with instant manual mode override tested.
 
-- [ ] All MAVROS nodes connected
-- [ ] Leader publishing `/leader/local_position/pose`
-- [ ] Follower nodes printing `[followerL] started...` / `[followerR] started...`
-- [ ] GPS fix on all drones
-- [ ] Battery voltage adequate
-- [ ] RC transmitter bound and failsafe configured
+### 7. Flight Operation
+1. Arm and take off the Leader drone in LOITER or AUTO mode to the desired altitude.
+2. Ensure both followers have acquired their local position origin.
+3. Switch follower flight controllers to GUIDED mode.
+4. As the leader maneuvers, follower nodes will stream local position setpoints at 20 Hz to maintain the V-formation.
 
-### 7. Fly
+### 8. Landing Procedure
+1. Command the Leader drone to land (LAND or RTL mode).
+2. Command the follower drones to LAND or RTL mode.
 
-1. Arm the leader via GCS or RC
-2. Take off the leader to desired altitude
-3. The formation nodes will begin streaming setpoints once both leader and follower MAVROS connections are confirmed
-4. Switch follower FCUs to **GUIDED** mode — they will follow the setpoints
-5. Fly the leader — followers maintain V-formation
+---
 
-### 8. Landing
-
-1. Command leader to land (RTL or LAND mode)
-2. Once leader is on ground, switch followers to LAND or RTL
-
-## Stopping the System
+## Shutdown
 
 ```bash
-# On each Pi
+# Run on each drone
 docker compose down
 ```
-

@@ -1,83 +1,70 @@
-# Docker Image Build Guide
+# Docker Image Specification and Build Guide
 
-The swarm system runs inside a Docker image called `alien_image:swarm`. This document explains how to build it.
+The swarm system runs inside containerized environments built for the Raspberry Pi 5 companion computers.
 
-## Base Requirements
+## Base Image Repository
 
-The image must contain:
+The Docker image used across all three drones is developed and maintained in:
 
-- **Ubuntu 22.04** (Jammy)
-- **ROS 2 Humble** (full desktop or `ros-humble-ros-base`)
-- **MAVROS** (`ros-humble-mavros` and `ros-humble-mavros-extras`)
-- **ArduPilot SITL** dependencies (for simulation only)
-- **Python 3** with `rclpy`
-- A non-root user `ros` with sudo access
-- **colcon** build tools
-- **FastDDS** tools (`fastdds` CLI)
+**[https://github.com/Abhinmadhu01/ros2-imx500-rpi5](https://github.com/Abhinmadhu01/ros2-imx500-rpi5)**
 
-## Dockerfile
+This image integrates:
+- Ubuntu 22.04 LTS (Jammy ARM64)
+- ROS 2 Humble Desktop / Base
+- MAVROS and GeographicLib datasets
+- Sony IMX500 AI Camera drivers, libcamera, and Picamera2
+- FastDDS discovery server and client tools
 
-```dockerfile
-FROM ros:humble-ros-base-jammy
+In this swarm repository, the image is tagged locally as `alien_image:swarm` (and `alien_image:testing` for the vision/tagging container).
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
-    ros-humble-mavros \
-    ros-humble-mavros-extras \
-    python3-pip \
-    python3-colcon-common-extensions \
-    git \
-    wget \
-    sudo \
-    && rm -rf /var/lib/apt/lists/*
+---
 
-# Install MAVROS geographiclib datasets
-RUN wget https://raw.githubusercontent.com/mavlink/mavros/master/mavros/scripts/install_geographiclib_datasets.sh \
-    && bash install_geographiclib_datasets.sh \
-    && rm install_geographiclib_datasets.sh
+## Building the Image
 
-# Create non-root user
-RUN useradd -m -s /bin/bash ros && \
-    echo "ros ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+Follow the instructions in the [ros2-imx500-rpi5](https://github.com/Abhinmadhu01/ros2-imx500-rpi5) repository to build the image directly on the Raspberry Pi 5 or via Docker Buildx.
 
-# For SITL: install ArduPilot dependencies (optional — omit for field-only image)
-# RUN apt-get update && apt-get install -y \
-#     python3-pexpect python3-future python3-lxml \
-#     && rm -rf /var/lib/apt/lists/*
-
-USER ros
-WORKDIR /home/ros
-
-# Source ROS on login
-RUN echo "source /opt/ros/humble/setup.bash" >> ~/.bashrc
-
-CMD ["bash"]
-```
-
-## Build the Image
+### Direct Build on Raspberry Pi 5
 
 ```bash
+git clone https://github.com/Abhinmadhu01/ros2-imx500-rpi5.git
+cd ros2-imx500-rpi5
 docker build -t alien_image:swarm .
 ```
 
-## Transfer to Raspberry Pis
-
-```bash
-# Save on build machine
-docker save alien_image:swarm | gzip > alien_image_swarm.tar.gz
-
-# Transfer to each Pi
-scp alien_image_swarm.tar.gz rpios5@<pi-ip>:~/
-
-# Load on each Pi
-ssh rpios5@<pi-ip> "docker load < ~/alien_image_swarm.tar.gz"
-```
-
-## ARM64 Cross-Build (for Raspberry Pi)
-
-If building on an x86 machine for ARM64 Pis:
+### Cross-Compilation for ARM64 (from x86_64 host)
 
 ```bash
 docker buildx build --platform linux/arm64 -t alien_image:swarm --load .
 ```
 
+---
+
+## Distributing to the Swarm Drones
+
+Once built on your development station or on the leader drone, export the image archive to transfer it to the follower drones:
+
+```bash
+# Export the image
+docker save alien_image:swarm | gzip > alien_image_swarm.tar.gz
+
+# Copy to follower drones via scp
+scp alien_image_swarm.tar.gz rpios5@<follower-ip>:~/
+
+# Load the image on each drone
+ssh rpios5@<follower-ip> "docker load < ~/alien_image_swarm.tar.gz"
+```
+
+---
+
+## Verifying the Image
+
+Verify that the image is available locally on each companion computer:
+
+```bash
+docker images | grep alien_image
+```
+
+Expected output:
+```
+alien_image    swarm    ...    ...    ...
+```

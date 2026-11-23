@@ -1,127 +1,94 @@
 # SITL Simulation Guide
 
-Step-by-step walkthrough for running the 3-drone V-formation swarm in ArduPilot SITL.
+Step-by-step instructions for running the 3-drone V-formation swarm inside ArduPilot Software-In-The-Loop (SITL) simulation.
+
+---
 
 ## Prerequisites
 
-- Docker & Docker Compose installed
-- `alien_image:swarm` Docker image available
-- All compose files from this repository
+- Docker Engine and Docker Compose v2.
+- Companion base image `alien_image:swarm` available locally (from [ros2-imx500-rpi5](https://github.com/Abhinmadhu01/ros2-imx500-rpi5)).
+- ArduPilot simulation tools.
 
-## Network for SITL
+---
 
-When running all three drones on a **single machine**, `network_mode: host` means all containers share the host's network stack. The FastDDS Discovery Server at `192.168.0.50:11811` must resolve to your machine — either set your host's IP to `192.168.0.50` or update the discovery server address in all config files.
+## Simulation Architecture
 
-### Changing the Discovery Server IP
+When running SITL on a single development workstation, `network_mode: host` allows all containers to communicate on localhost:
+- **Leader**: SITL instance 0, sysid=1, TCP 5760.
+- **Follower L**: SITL instance 1, sysid=2, TCP 5770.
+- **Follower R**: SITL instance 2, sysid=3, TCP 5780.
+- **FastDDS Discovery Server**: Port 11811.
 
-1. Edit every `super_client.xml`:
-   ```xml
-   <address>YOUR_IP_HERE</address>
-   ```
+---
 
-2. Edit every `docker-compose.yaml`:
-   ```yaml
-   - ROS_DISCOVERY_SERVER=YOUR_IP_HERE:11811
-   ```
+## Execution Steps
 
-## Step-by-Step
-
-### Step 1: Start the Leader Stack
+### Step 1: Start Leader Stack (Terminal 1)
 
 ```bash
 cd Leader_drone/compose_swarm_sitl/
 docker compose up
 ```
 
-**What starts:**
-| Container | Purpose |
-|-----------|---------|
-| `ardupilot_sitl` | ArduCopter SITL, sysid=1, instance 0, TCP 5760 |
-| `discovery_server` | FastDDS Discovery Server on port 11811 |
-| `mavros_leader` | MAVROS node, namespace `/leader` |
+Containers launched:
+- `ardupilot_sitl`: ArduCopter instance 0 (sysid=1)
+- `discovery_server`: FastDDS discovery server on 11811
+- `mavros_leader`: MAVROS instance under namespace `/leader`
 
-Wait until you see MAVROS log: `CON: Got HEARTBEAT`.
-
-### Step 2: Start Follower L Stack
+### Step 2: Start Follower L Stack (Terminal 2)
 
 ```bash
 cd Follower_L/compose_swarm_sitl/
 docker compose up
 ```
 
-**What starts:**
-| Container | Purpose |
-|-----------|---------|
-| `ardupilot_sitl` | ArduCopter SITL, sysid=2, instance 1, TCP 5770 |
-| `mavros_followerL` | MAVROS node, namespace `/followerL` |
-| `script_followerL` | Formation node (`followerL_script_v.py`) |
+Containers launched:
+- `ardupilot_sitl`: ArduCopter instance 1 (sysid=2)
+- `mavros_followerL`: MAVROS instance under namespace `/followerL`
 
-### Step 3: Start Follower R Stack
+### Step 3: Start Follower R Stack (Terminal 3)
 
 ```bash
 cd Follower_r/compose_swarm_sitl/
 docker compose up
 ```
 
-**What starts:**
-| Container | Purpose |
-|-----------|---------|
-| `ardupilot_sitl` | ArduCopter SITL, sysid=3, instance 2, TCP 5780 |
-| `mavros_followerR` | MAVROS node, namespace `/followerR` |
+Containers launched:
+- `ardupilot_sitl`: ArduCopter instance 2 (sysid=3)
+- `mavros_followerR`: MAVROS instance under namespace `/followerR`
 
-### Step 4: Verify Everything is Running
+### Step 4: Run Formation Controllers
 
+On Follower L:
 ```bash
-# Check all containers
-docker ps
-
-# Check ROS 2 topics (from any container or host with ROS 2)
-export FASTRTPS_DEFAULT_PROFILES_FILE=/path/to/super_client.xml
-ros2 topic list
+docker exec -it script_followerL bash -c \
+  "source /opt/ros/humble/setup.bash && \
+   cd /home/ros/drone_swarm && source install/setup.bash && \
+   ros2 run drone_formation followerL_script_v.py"
 ```
 
-Expected topics include:
-```
-/leader/state
-/leader/local_position/pose
-/followerL/state
-/followerL/setpoint_position/local
-/followerR/state
-/followerR/setpoint_position/local
+On Follower R:
+```bash
+docker exec -it script_followerR bash -c \
+  "source /opt/ros/humble/setup.bash && \
+   cd /home/ros/drone_swarm && source install/setup.bash && \
+   ros2 run drone_formation followerR_script_v.py"
 ```
 
-### Step 5: Fly the Leader
+### Step 5: Mission Execution
 
-Using MAVProxy or QGroundControl connected to `udp:192.168.0.104:14550`:
+Connect QGroundControl to UDP port 14550:
+1. Arm and take off the Leader drone to 10m in GUIDED mode.
+2. Arm and switch Follower L and Follower R to GUIDED mode.
+3. Command the Leader to translate across waypoints; the followers will adjust their setpoints to hold the 45-degree V-formation with vertical offset.
 
-```
-# In MAVProxy
-mode guided
-arm throttle
-takeoff 10
-# Navigate to waypoints — followers will track
-```
+---
 
-## SITL Port Mapping
+## SITL Port Map
 
-| Drone | SITL Instance | FCU Port (TCP) | MAVLink sysid |
-|-------|---------------|----------------|---------------|
-| Leader | 0 | 5760 | 1 |
-| Follower L | 1 | 5770 | 2 |
-| Follower R | 2 | 5780 | 3 |
-
-## Troubleshooting
-
-### SITL won't start
-- Check that the `ardupilot` volume mount path exists
-- Ensure no other SITL instances are using the same ports
-
-### MAVROS can't connect to SITL
-- SITL starts on `tcp://127.0.0.1:XXXX` — verify the port in the launch file matches
-- Wait for SITL to fully boot before MAVROS starts (the compose files include `sleep 10`)
-
-### Topics not visible across containers
-- Verify `ROS_DISCOVERY_SERVER` is set identically in all containers
-- Verify `ROS_DOMAIN_ID=42` is set in all containers
-- Check that `super_client.xml` has the correct discovery server IP
-
+| Vehicle | SITL Instance | System ID | FCU Port (TCP) | MAVLink GCS Port |
+|---------|---------------|-----------|----------------|------------------|
+| Leader | 0 | 1 | 5760 | UDP 14550 |
+| Follower L | 1 | 2 | 5770 | UDP 14550 |
+| Follower R | 2 | 3 | 5780 | UDP 14550 |
