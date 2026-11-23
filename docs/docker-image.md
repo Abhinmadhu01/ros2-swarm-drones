@@ -1,64 +1,69 @@
 # Docker Image Specification and Build Guide
 
-The swarm system runs inside containerized environments built for the Raspberry Pi 5 companion computers.
-
-## Base Image Repository
-
-The Docker image used across all three drones is developed and maintained in:
-
-**[https://github.com/Abhinmadhu01/ros2-imx500-rpi5](https://github.com/Abhinmadhu01/ros2-imx500-rpi5)**
-
-This image integrates:
-- Ubuntu 22.04 LTS (Jammy ARM64)
-- ROS 2 Humble Desktop / Base
-- MAVROS and GeographicLib datasets
-- Sony IMX500 AI Camera drivers, libcamera, and Picamera2
-- FastDDS discovery server and client tools
-
-In this swarm repository, the image is tagged locally as `alien_image:swarm` (and `alien_image:testing` for the vision/tagging container).
+The swarm system runs inside containerized environments built for Raspberry Pi 5 companion computers.
 
 ---
 
-## Building the Image
+## Base Image Repository
 
-Follow the instructions in the [ros2-imx500-rpi5](https://github.com/Abhinmadhu01/ros2-imx500-rpi5) repository to build the image directly on the Raspberry Pi 5 or via Docker Buildx.
+> [!IMPORTANT]
+> The Docker image `alien_image:swarm` is **not hosted on Docker Hub**. It is built from the source repository:
+>
+> **[https://github.com/Abhinmadhu01/ros2-imx500-rpi5](https://github.com/Abhinmadhu01/ros2-imx500-rpi5)**
 
-### Direct Build on Raspberry Pi 5
+This repository provides the complete Dockerfile, build scripts, and configuration optimized for Raspberry Pi 5. It includes:
+- Ubuntu 22.04 LTS (Jammy ARM64)
+- ROS 2 Humble Base / Desktop
+- MAVROS and GeographicLib datasets
+- Sony IMX500 AI Camera drivers (Picamera2, libcamera) for optional vision payload workloads
+- FastDDS discovery server and client CLI tools
+
+---
+
+## Building and Tagging the Image
+
+### Step 1: Clone the Image Repository
+On your Raspberry Pi 5 or an ARM64-capable build machine:
 
 ```bash
 git clone https://github.com/Abhinmadhu01/ros2-imx500-rpi5.git
 cd ros2-imx500-rpi5
+```
+
+### Step 2: Build the Container Image
+Build and tag it with the exact name referenced by the swarm compose files:
+
+```bash
 docker build -t alien_image:swarm .
 ```
 
-### Cross-Compilation for ARM64 (from x86_64 host)
-
+If you are cross-building on an x86_64 workstation for Raspberry Pi 5:
 ```bash
 docker buildx build --platform linux/arm64 -t alien_image:swarm --load .
 ```
 
 ---
 
-## Distributing to the Swarm Drones
+## Distributing the Image Across Swarm Drones
 
-Once built on your development station or on the leader drone, export the image archive to transfer it to the follower drones:
+To avoid building the Docker image on all three Raspberry Pis, build it once and transfer the saved image archive:
 
 ```bash
-# Export the image
+# 1. Save and compress the image
 docker save alien_image:swarm | gzip > alien_image_swarm.tar.gz
 
-# Copy to follower drones via scp
+# 2. Transfer archive to Follower L and Follower R over WiFi or SCP
 scp alien_image_swarm.tar.gz rpios5@<follower-ip>:~/
 
-# Load the image on each drone
+# 3. Load the image on each follower Pi
 ssh rpios5@<follower-ip> "docker load < ~/alien_image_swarm.tar.gz"
 ```
 
 ---
 
-## Verifying the Image
+## Verification
 
-Verify that the image is available locally on each companion computer:
+Run this check on each drone to verify image availability:
 
 ```bash
 docker images | grep alien_image
@@ -68,3 +73,5 @@ Expected output:
 ```
 alien_image    swarm    ...    ...    ...
 ```
+
+Once verified, the swarm compose files (`docker-compose.yaml`) will run out-of-the-box without pulling from external registries.
