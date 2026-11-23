@@ -1,0 +1,46 @@
+# ===== ROS 2 / Colcon Build Artifacts =====
+build/
+install/
+log/
+*.pyc
+__pycache__/
+*.egg-info/
+
+# ===== Core Dumps =====
+core
+core.*
+
+# ===== IDE & Editor =====
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.cproject
+.settings/
+
+# ===== OS Files =====
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ===== Docker =====
+# Don't ignore compose files themselves — they are config
+*.log
+
+# ===== Python =====
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.env
+pip-log.txt
+
+# ===== Temporary =====
+tmp/
+*.bak
+*.orig
+

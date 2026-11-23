@@ -1,0 +1,131 @@
+services:
+  camera_start_container:
+    image: alien_image:testing
+    container_name: camera_start
+    user: "ros"
+    privileged: true
+    network_mode: "host"
+    ipc: "host"
+    volumes:
+      - /run/udev:/run/udev
+      - /dev:/dev
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - $HOME/.Xauthority:/home/ros/.Xauthority:ro
+      - /home/rpios5/alien_ws:/home/ros/scripts/camera
+
+    environment:
+      - ROS_DOMAIN_ID=42
+      - DISPLAY=${DISPLAY}
+      - PYTHONUNBUFFERED=1
+    # command: python3 /home/ros/scripts/camera_ros_publisher.py
+    command: python3 /home/ros/scripts/camera/camera_ros_publisher.py
+
+  # arducamera_start_container:
+  #   image: alien_image:testing
+  #   container_name: arducamera_start
+  #   user: "ros"
+  #   privileged: true
+  #   network_mode: "host"
+  #   ipc: "host"
+  #   volumes:
+  #     - /run/udev:/run/udev
+  #     - /dev:/dev
+  #     - /tmp/.X11-unix:/tmp/.X11-unix
+  #     - $HOME/.Xauthority:/home/ros/.Xauthority:ro
+  #     # - /home/rpios5/alien_ws/arducamera:/home/ros/scripts/
+  #   environment:
+  #     - ROS_DOMAIN_ID=42
+  #     - DISPLAY=${DISPLAY}
+  #     - PYTHONUNBUFFERED=1
+  #   command: python3 /home/ros/scripts/arducam_ros_publisher.py
+
+  # mavros_container:
+  #   image: alien_image:testing
+  #   container_name: mavros_start
+  #   user: "ros"
+  #   network_mode: "host"
+  #   ipc: "host"
+  #   devices:
+  #     - "/dev/ttyACM0:/dev/ttyACM0"
+  #   environment:
+  #     - ROS_DOMAIN_ID=42
+  #     - PYTHONUNBUFFERED=1
+  #     - GCS_IP=192.168.0.104
+
+  #   command: bash -c "ros2 run mavros mavros_node --ros-args \ -p fcu_url:="$$MAV_DEVICE" \ -p target_system_id:=71 \ -p target_component_id:=1 \ -p gcs_url:=udp://@$$GCS_IP:14550"
+
+  gstream_pi_container:
+    image: alien_image:testing
+    container_name: gstream_pi_start
+    user: "ros"
+    network_mode: "host"
+    ipc: "host"
+    environment:
+      - ROS_DOMAIN_ID=42
+      - PYTHONUNBUFFERED=1
+      - GSTREAM_IP=192.168.0.102
+    volumes:
+      - /home/rpios5/alien_ws/:/home/ros/scripts/
+    command: bash -c 'python3 /home/ros/scripts/gs_st.py'
+
+  # gstream_with_nadir_container:
+  #   image: alien_image:testing
+  #   container_name: gstream_with_nadir_start
+  #   user: "ros"
+  #   network_mode: "host"
+  #   ipc: "host"
+  #   environment:
+  #     - ROS_DOMAIN_ID=42
+  #     - PYTHONUNBUFFERED=1
+  #     - GSTREAM_IP=192.168.0.101
+  #   volumes:
+  #     - /home/rpios5/alien_ws/:/home/ros/scripts/
+
+  #   command: bash -c 'python3 /home/ros/scripts/gs_st_withnadir.py'
+
+  # geo_tagging_container:
+  #   image: alien_image:testing
+  #   container_name: geo_tagging_start
+  #   user: "ros"
+  #   network_mode: "host"
+  #   ipc: "host"
+  #   environment:
+  #     - ROS_DOMAIN_ID=42
+  #     - PYTHONUNBUFFERED=1
+  #     - GSTREAM_IP=192.168.0.102
+  #   volumes:
+  #     - /home/rpios5/alien_ws/:/home/ros/scripts/
+
+  #   command: bash -c 'python3 /home/ros/scripts/gs_with_tag_29_tagging.py'
+
+  # apriltag_container:
+  #   image: alien_image:testing
+  #   container_name: apriltag_start
+  #   user: "ros"
+  #   network_mode: "host"
+  #   ipc: "host"
+  #   environment:
+  #     - ROS_DOMAIN_ID=42
+  #     - PYTHONUNBUFFERED=1
+  #   command: ros2 run apriltag_ros apriltag_node --ros-args -r image_rect:=/camera/image_raw -r camera_info:=/camera/camera_info --params-file /home/ros/scripts/tags_16h5forgsd.yaml
+
+  # aerial_capture_container:
+  #   image: alien_image:testing
+  #   container_name: aerial_capture_start
+  #   user: "ros"
+  #   network_mode: "host" # allows typing  c / a 7.5 / q  commands
+  #   ipc: "host"
+  #   stdin_open: true
+  #   tty: true
+  #   environment:
+  #     - ROS_DOMAIN_ID=42
+  #     - PYTHONUNBUFFERED=1
+  #     - CAPTURE_DIR=/home/ros/captures/
+  #     - MAVROS_ACTIVE=true
+  #     - DISPLAY= # <--- ADD THIS LINE TO FORCE HEADLESS MODE
+  #   volumes:
+  #     - /home/rpios5/captures/picamera2_validation/:/home/ros/captures/
+  #     - /home/rpios5/alien_ws/:/home/ros/scripts/
+
+  #   # FIX: Removed 'bash -c' so inputs go directly to Python
+  #   command: python3 /home/ros/scripts/aerial_photo_capture.py

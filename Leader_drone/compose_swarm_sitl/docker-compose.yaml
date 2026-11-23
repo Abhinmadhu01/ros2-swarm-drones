@@ -1,0 +1,45 @@
+services:
+  ardupilot_sitl:
+    image: alien_image:swarm
+    container_name: ardupilot_sitl
+    user: "ros"
+    privileged: true
+    network_mode: "host"
+    ipc: "host"
+    volumes:
+      - /run/udev:/run/udev
+      - /dev:/dev
+      - /tmp/.X11-unix:/tmp/.X11-unix
+      - /sys/kernel/debug:/sys/kernel/debug:rw
+      - $HOME/.Xauthority:/home/ros/.Xauthority:ro
+      - /home/rpios5/alien_ws/ardupilot:/home/ros/ardupilot:rw
+    environment:
+      - ROS_DOMAIN_ID=42
+      - DISPLAY=${DISPLAY}
+      - PYTHONUNBUFFERED=1
+      - ROS_DISCOVERY_SERVER=192.168.0.50:11811
+    working_dir: /home/ros/ardupilot
+    command: bash -c 'sudo ln -sf /usr/bin/python3 /usr/bin/python && Tools/autotest/sim_vehicle.py -v ArduCopter -f quad --sysid=1 --instance 0 --no-mavproxy'
+
+  discovery_server:
+    image: alien_image:swarm
+    container_name: discovery_server
+    network_mode: "host"
+    environment:
+      - ROS_DOMAIN_ID=42
+    command: fastdds discovery -i 0 -p 11811
+
+  mavros_leader:
+    image: alien_image:swarm
+    container_name: mavros_leader
+    user: "ros"
+    network_mode: "host"
+    ipc: "host"
+    volumes:
+      - /home/rpios5/alien_ws/drone_swarm:/home/ros/drone_swarm/:rw
+    environment:
+      - ROS_DOMAIN_ID=42
+      - PYTHONUNBUFFERED=1
+      - ROS_DISCOVERY_SERVER=192.168.0.50:11811
+    working_dir: /home/ros/drone_swarm
+    command: bash -c "source /opt/ros/humble/setup.bash && colcon build && source install/setup.bash && sleep 10 && ros2 launch mav_com leader_apm_sitl.launch"
