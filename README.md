@@ -278,6 +278,42 @@ For full routing instructions, client XML files, and custom subnet setup, see [d
 
 ---
 
+## Extended Payload and Vision Capabilities
+
+While the core swarm formation system operates purely on local EKF position states, each companion computer can simultaneously run advanced onboard vision and AI workloads enabled by the base image repository:
+
+**[https://github.com/Abhinmadhu01/ros2-imx500-rpi5](https://github.com/Abhinmadhu01/ros2-imx500-rpi5)**
+
+Working service definitions are provided in [Follower_r/compose_taging/docker-compose.yaml](Follower_r/compose_taging/docker-compose.yaml):
+
+1. **Onboard AI Vision (Sony IMX500)**:
+   - Run neural network inference directly on the sensor without loading the Raspberry Pi CPU (`camera_ros_publisher.py`).
+2. **AprilTag Visual Localization**:
+   - Run `apriltag_ros` to detect 16h5 AprilTag ground targets for high-precision visual landing and relative positioning.
+3. **Live Low-Latency Video Streaming**:
+   - Stream compressed H.264 video pipelines over UDP to ground stations via GStreamer (`gstream_pi_container`).
+4. **Aerial Geo-Tagging and Capture**:
+   - Trigger synchronous photo capture with MAVLink GPS/attitude EXIF embedding for mapping and survey applications.
+
+---
+
+## Flight Demonstration Media
+
+<!-- Drop your field photos and GIFs into docs/media/ and link them here -->
+
+- **Ground Staging**: [docs/media/ground_staging.jpg](docs/media/) — All 3 S500 drones staged 3m apart in V-formation before takeoff.
+- **Flight Formation**: [docs/media/flight_formation.gif](docs/media/) — 3-drone V-formation tracking in the field.
+- **QGroundControl Telemetry**: [docs/media/qgc_swarm_telemetry.png](docs/media/) — Simultaneous 3-drone telemetry map view.
+
+---
+
+## ArduPilot Parameter Backups
+
+Pre-configured flight controller parameters for the Holybro S500 platform are located in:
+**[config/ardupilot_params/](config/ardupilot_params/)**
+
+---
+
 ## Customization
 
 - **Scaling to N Drones**: Duplicate follower configurations, assign distinct `tgt_system` IDs in launch files, and configure offset angles accordingly.
