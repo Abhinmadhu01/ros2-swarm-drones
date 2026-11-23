@@ -25,6 +25,22 @@ The formation is defined in the body frame of the Leader vehicle. As the leader 
 
 ---
 
+## Available Formation Node Variants
+
+Inside `drone_formation/src/`, two node implementations are provided:
+
+1. **`followerX_script_v.py` (Planar V-Formation)**:
+   - Configures fixed Cartesian horizontal offsets (`distance_behind = 5.0m`, `side_offset = ±5.0m`).
+   - Keeps both followers at the exact same altitude as the leader (`altitude_offset = 0.0m`).
+   - Used as the baseline field-tested launch script in `docker-compose.yaml`.
+
+2. **`followerX_altitude_sep.py` (Staggered V-Formation with Angle Parameterization)**:
+   - Introduces angle-based sweep geometry (`formation_angle_deg = 45.0°`, `formation_distance = 4.5m`).
+   - Adds vertical altitude separation (`altitude_offset = -2.0m` for Left wing, `+2.0m` for Right wing).
+   - Recommended for high-speed dynamic tracking to prevent downwash turbulence and provide a vertical collision safety cushion.
+
+---
+
 ## Configuration Modes
 
 ### 1. Angle and Slant Distance Mode (Recommended)
