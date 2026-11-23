@@ -84,3 +84,27 @@ Set `use_angle_config=false`:
 | `publish_rate_hz` | `20.0` | Setpoint publishing frequency to MAVROS |
 | `leader_timeout_sec` | `1.0` | Maximum time allowed before leader pose is marked stale |
 | `match_leader_yaw` | `true` | When true, followers align their heading to match leader yaw |
+
+---
+
+## Tracking Lag Analysis and Performance Notes
+
+During flight testing, a visible tracking lag occurs between the Leader vehicle's movements and the Follower response. 
+
+### Why the Lag Occurs
+1. **Position-Only Control Loop**:
+   - The current formation node publishes pure position targets (`/followerX/setpoint_position/local`).
+   - In ArduPilot's GUIDED mode controller, position error is converted to velocity demands via proportional position gain (`PSC_POSXY_P`). Without feedforward velocity, the position controller inherently trails a continuously moving target by a tracking distance proportional to velocity.
+2. **Telemetry Pipeline Latency**:
+   - Leader EKF estimation -> Leader MAVROS serialization -> DDS Discovery Server UDP transit -> Follower ROS 2 subscriber -> Setpoint calculation (20 Hz) -> Follower MAVROS -> FCU serial UART link (921600 baud).
+   - This cumulative latency contributes a minor delay (estimated 50-100 ms).
+
+### Recommended Future Optimizations
+1. **Velocity Feedforward**:
+   - Subscribe to the leader velocity (`/leader/local_position/velocity_local` or `mavros_msgs/PositionTarget`).
+   - Publish both position setpoint and leader velocity feedforward into `/followerX/setpoint_raw/local`.
+   - Velocity feedforward enables the flight controller to anticipate motion and reduces tracking lag close to zero.
+2. **Trajectory Prediction**:
+   - Use a simple kinematic motion model (constant velocity or Kalman extrapolation) to project the leader's pose forward in time by the estimated round-trip communication delay.
+3. **Smooth Cornering**:
+   - Avoid aggressive high-speed yaw reversals; fly curved or loiter transitions to allow followers to maintain geometric alignment smoothly.

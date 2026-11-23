@@ -35,6 +35,36 @@ Configure the following parameters via Mission Planner or QGroundControl on each
    - GCS Computer: `192.168.0.107`
 3. Verify ping reachability between all nodes.
 
+### Ground Staging Layout and Collision Prevention
+
+Proper staging on the ground prior to takeoff is critical:
+
+1. **Pre-Staged V-Formation Layout**:
+   - Place the three drones on the ground in an approximate V-formation spaced approximately **3 meters apart**.
+   - **CRITICAL SAFETY RULE**: Follower L **must** be placed on the left wing, and Follower R **must** be placed on the right wing relative to the intended forward flight heading.
+   - **DO NOT SWAP WINGS**: If Follower L is inadvertently placed on the right and Follower R on the left, their trajectories will cross when switched to GUIDED mode, causing an imminent mid-air collision during ingress!
+
+```
+                      Leader (SysID 50)
+                             [ ]
+                            /   \
+                           /     \
+                         3m       3m
+                         /         \
+                       [ ]         [ ]
+                 Follower L       Follower R
+                 (SysID 52)       (SysID 51)
+```
+
+2. **EKF Coordinate Origins**:
+   - Each drone initializes its own local EKF origin independently upon acquiring GPS lock on the ground.
+   - Pre-staging them ~3 meters apart in the correct relative geometry ensures that when GUIDED mode is engaged, the translation required for ingress is small, direct, and avoids path crossings.
+
+3. **RC Transmitters (3 Dedicated Units)**:
+   - Use **three separate RC transmitters** (e.g., Herelink units), one bound to each drone.
+   - The pilot flies the Leader drone with RC Transmitter 1.
+   - Dedicated safety operators hold Transmitters 2 and 3 for Follower L and Follower R. If any unexpected motion occurs, switching the flight mode switch to **LOITER** or **ALT_HOLD** instantly overrides MAVROS GUIDED control.
+
 ### 4. Adjust Workspace Volume Mounts (If Needed)
 In the provided `docker-compose.yaml` files, the host path `/home/rpios5/alien_ws/drone_swarm` corresponds to the development setup on Raspberry Pi OS:
 ```yaml

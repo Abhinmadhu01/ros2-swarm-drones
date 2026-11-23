@@ -109,17 +109,20 @@ In the compose configurations, this image is tagged locally as `alien_image:swar
 
 ---
 
-## Hardware Requirements
+## Hardware Requirements (Tested Specification)
 
-| Item | Quantity | Details |
-|------|----------|---------|
-| Multirotor Frame | 3 | Quad-X configuration |
-| Flight Controller | 3 | Pixhawk / Cube running ArduPilot Copter 4.x |
-| Companion Computer | 3 | Raspberry Pi 5 (8GB recommended) |
-| Camera (Optional) | 1-3 | Raspberry Pi AI Camera (Sony IMX500) |
-| Telemetry Link / USB | 3 | High-speed serial connection (`/dev/ttyACM0` at 921600 baud) |
-| Wireless Router / AP | 1 | Dedicated 5GHz WiFi network |
-| GCS Laptop | 1 | Running QGroundControl |
+| Item | Quantity | Tested Specification |
+|------|----------|----------------------|
+| Airframe | 3 | Holybro S500 Quadcopter frames |
+| Autopilot | 3 | Cube series running ArduPilot Copter 4.x |
+| Radio & RC | 3 | Herelink system (3 separate transmitters; 1 safety pilot / controller per drone) |
+| Companion Computer | 3 | Raspberry Pi 5 (8GB) |
+| Companion Power | 3 | 5V 5A BEC (dedicated step-down buck converter from main flight pack) |
+| Flight Battery | 3 | 4S Pro Range LiPo battery |
+| Telemetry Link / USB | 3 | USB data cable (`/dev/ttyACM0` at 921600 baud) |
+| Wireless Network | 1 | TP-Link 5GHz WiFi Router (FastDDS Discovery Server on 192.168.0.50) |
+| AI Camera (Optional) | 1-3 | Raspberry Pi AI Camera (Sony IMX500) |
+| GCS Laptop | 1 | Running QGroundControl (MAVLink UDP 14550) |
 
 ---
 
