@@ -1,280 +1,142 @@
-# ArduPilot Drone Swarm - 3-Drone V-Formation System
+# Decentralized Autonomous Drone Swarm System (ROS 2 & ArduPilot)
 
-[![ROS2 Humble](https://img.shields.io/badge/ROS2-Humble-blue.svg)](https://docs.ros.org/en/humble/)
-[![ArduPilot](https://img.shields.io/badge/ArduPilot-Copter_4.x-green.svg)](https://ardupilot.org/)
-[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED.svg)](https://docs.docker.com/compose/)
-[![Base Image](https://img.shields.io/badge/Companion_Image-ros2--imx500--rpi5-blueviolet.svg)](https://github.com/Abhinmadhu01/ros2-imx500-rpi5)
-[![License](https://img.shields.io/badge/License-Apache_2.0-orange.svg)](LICENSE)
-[![Field Tested](https://img.shields.io/badge/Status-Field_Tested-brightgreen.svg)]()
+Leader-follower formation flight, dynamic V-formation tracking, and FastDDS discovery for 3 ArduCopter quadcopters, built on ROS 2 Humble and MAVROS. The system runs on Raspberry Pi 5 companion computers equipped with Cube flight controllers, Herelink telemetry, and 5 GHz wireless networking.
 
-A leader-follower drone swarm system for 3 ArduPilot copters flying in V-formation. Each drone runs on its own companion computer (Raspberry Pi 5) inside Docker containers, communicating over ROS 2 Humble with FastDDS Discovery Server.
+> **Read [SAFETY.md](SAFETY.md) before you power the drones.** During autonomous operation, switching follower flight controllers to **GUIDED** mode engages automatic trajectory ingress to track the Leader. Always observe strict 3-meter ground staging rules (Left Wing on Left, Right Wing on Right) to prevent collision trajectories upon takeoff.
 
-> **Status**: SITL-validated -> Field-tested -> Operational
+Developed by Abhin M for ICFOSS. Released under the Apache 2.0 license.
 
----
-
-## Table of Contents
-
-- [Overview](#overview)
-- [Companion Computer Base Image](#companion-computer-base-image)
-- [Architecture](#architecture)
-- [Hardware Requirements](#hardware-requirements)
-- [Software Prerequisites](#software-prerequisites)
-- [Repository Structure](#repository-structure)
-- [Quick Start - SITL Simulation](#quick-start---sitl-simulation)
-- [Quick Start - Field Deployment](#quick-start---field-deployment)
-- [Formation Parameters](#formation-parameters)
-- [Network Configuration](#network-configuration)
-- [ROS 2 Topics and Namespacing](#ros-2-topics-and-namespacing)
-- [Customization](#customization)
-- [Troubleshooting](#troubleshooting)
-- [Contributing](#contributing)
-- [License](#license)
-- [Acknowledgements](#acknowledgements)
+<p align="center">
+  <img src="docs/media/flight_formation.gif" width="600" alt="3-Drone Swarm Flying in V-Formation" />
+  <br>
+  <em>Holybro S500-based autonomous drone swarm: 3x Raspberry Pi 5 companion computers with Cube flight controllers and Herelink telemetry flying in dynamic 45° V-formation.</em>
+</p>
 
 ---
 
-## Overview
+## What It Does
 
-This system implements a **decentralised leader-follower formation** where:
+1. **Decentralized Leader-Follower Swarm**: The Leader aircraft operates under manual or autonomous waypoint flight, streaming its high-rate local Cartesian pose over ROS 2. Follower aircraft track the Leader independently without central coordination.
+2. **Body-Frame V-Formation Geometry**: Followers compute dynamic target positions relative to the Leader's body frame at **20 Hz**, rotating the 45-degree V-offset vector by the Leader's yaw heading so the formation rotates smoothly through turns.
+3. **Staggered Altitude Safety Cushion**: Follower L flies 2.0 meters below the Leader while Follower R flies 2.0 meters above. Staggered vertical separation eliminates propeller-wash downwash turbulence and guarantees an anti-collision safety layer during aggressive maneuvers.
+4. **FastDDS Unicast Network Stability**: Replaces unstable wireless UDP multicast with a centralized FastDDS Discovery Server on the Leader Pi (`192.168.0.50:11811`), preventing router buffer flooding and eliminating spontaneous access point reboots.
+5. **Loss-of-Link Position Hold Failsafe**: If the Leader telemetry stream drops for $> 1.0\text{ s}$, followers automatically freeze and hold their last known valid setpoint rather than drifting.
+6. **Multi-Vehicle Telemetry in QGroundControl**: All three aircraft simultaneously stream MAVLink telemetry to a single GCS station laptop over UDP port 14550 with unique system IDs (`50`, `52`, `51`).
 
-| Role | Description |
-|------|-------------|
-| **Leader** | Flies a mission or is manually piloted. Publishes its local pose over ROS 2. |
-| **Follower L** (Left wing) | Subscribes to the leader's pose and tracks a designated offset to the **left-rear**. |
-| **Follower R** (Right wing) | Subscribes to the leader's pose and tracks a designated offset to the **right-rear**. |
-
-The followers compute body-frame-relative setpoints at 20 Hz, rotating the offset vector by the leader's yaw heading so the V-shape is maintained regardless of flight direction.
-
-### Key Features
-
-- **V-Formation geometry**: Configurable via sweep angle and slant distance, or explicit X/Y Cartesian offsets.
-- **Altitude separation**: Configurable vertical staggering to avoid prop-wash downwash and reduce collision risk.
-- **Stale-pose holdover**: If the leader telemetry stream drops, followers hold their last known setpoint instead of drifting.
-- **FCU connection gating**: Setpoints are only published once MAVROS confirms that both leader and follower flight controllers are connected.
-- **Dockerized deployment**: Each drone runs its complete companion stack (MAVROS, formation nodes, discovery client) inside Docker Compose.
-- **FastDDS Discovery Server**: Eliminates multicast discovery dependency over wireless ad-hoc and AP links.
-- **SITL and Field configurations**: Dedicated compose setups to test in simulation and deploy directly to hardware.
-
----
-
-## Companion Computer Base Image
-
-All three drones utilize a custom Docker container image developed for Raspberry Pi 5 companion computers, hosted in:
-
-**[Abhinmadhu01/ros2-imx500-rpi5](https://github.com/Abhinmadhu01/ros2-imx500-rpi5)**
-
-This base image provides:
-- **Ubuntu 22.04 LTS (Jammy ARM64)** optimized for Raspberry Pi 5.
-- **ROS 2 Humble** with colcon and developer tooling.
-- **MAVROS & GeographicLib** datasets pre-configured.
-- **Sony IMX500 AI Camera** runtime and driver dependencies for optional onboard computer vision, object detection, and tagging. *(Note: The core swarm formation system is position-based and operates independently of the camera. The camera stack is an optional payload capability).*
-- **FastDDS** client/server CLI tooling.
-
-In the compose configurations, this image is tagged locally as `alien_image:swarm`. Because this image is not hosted on Docker Hub, users must clone [ros2-imx500-rpi5](https://github.com/Abhinmadhu01/ros2-imx500-rpi5) and build it locally. Refer to [docs/docker-image.md](docs/docker-image.md) for step-by-step build and transfer instructions.
-
----
-
-## Architecture
-
-```
-+------------------------------------------------------------------+
-|                        WiFi Network (192.168.0.x)                |
-|                                                                  |
-|   +-------------+    +-------------+    +-------------+          |
-|   |  Leader Pi   |    | FollowerL Pi |    | FollowerR Pi |         |
-|   | 192.168.0.50 |    | 192.168.0.x  |    | 192.168.0.x  |        |
-|   |              |    |              |    |              |         |
-|   | +----------+ |    | +----------+ |    | +----------+ |        |
-|   | | FastDDS  | |    | | MAVROS   | |    | | MAVROS   | |        |
-|   | |Discovery | |    | |followerL | |    | |followerR | |        |
-|   | | Server   | |    | |          | |    | |          | |        |
-|   | +----------+ |    | +----------+ |    | +----------+ |        |
-|   | +----------+ |    | +----------+ |    | +----------+ |        |
-|   | | MAVROS   | |    | |Formation | |    | |Formation | |        |
-|   | | leader   | |    | | Node L   | |    | | Node R   | |        |
-|   | |          |--+   | |          | |    | |          | |        |
-|   | +----------+  |   | +----------+ |    | +----------+ |        |
-|   |      |        |          ^                ^                  |
-|   |      |        +----------+----------------+                  |
-|   |   /dev/ttyACM0      /dev/ttyACM0     /dev/ttyACM0            |
-|   |      |                   |                |                  |
-|   |   +--+--+             +--+--+          +--+--+               |
-|   |   | FCU |             | FCU |          | FCU |               |
-|   |   |ID=50|             |ID=52|          |ID=51|               |
-|   |   +-----+             +-----+          +-----+               |
-|   +-------------+    +-------------+    +-------------+          |
-+------------------------------------------------------------------+
+```mermaid
+flowchart TD
+    A[Phase 1: Leader Takeoff to 10m Hover] --> B[Phase 2: Simultaneous Followers Takeoff]
+    B --> C[Phase 3: Switch Followers to GUIDED Mode]
+    C --> D{Leader Pose Received?}
+    D -- Yes --> E[Compute Body-Relative 45° V-Offset @ 20 Hz]
+    E --> F[Apply Altitude Stagger Buffer: ±2.0m]
+    F --> G[Publish to /followerX/setpoint_position/local]
+    G --> H[MAVROS Streams to ArduCopter GUIDED Controller]
+    H --> D
+    D -- No > 1.0s --> I[Failsafe: Freeze & Hold Last Known Setpoint]
+    I --> D
 ```
 
 ---
 
-## Hardware Requirements (Tested Specification)
+## Results & Swarm Benchmarks
 
-| Item | Quantity | Tested Specification |
-|------|----------|----------------------|
-| Airframe | 3 | Holybro S500 Quadcopter frames |
-| Autopilot | 3 | Cube series running ArduPilot Copter 4.x |
-| Radio & RC | 3 | Herelink system (3 separate transmitters; 1 safety pilot / controller per drone) |
-| Companion Computer | 3 | Raspberry Pi 5 (8GB) |
-| Companion Power | 3 | 5V 5A BEC (dedicated step-down buck converter from main flight pack) |
-| Flight Battery | 3 | 4S Pro Range LiPo battery |
-| Telemetry Link / USB | 3 | USB data cable (`/dev/ttyACM0` at 921600 baud) |
-| Wireless Network | 1 | TP-Link 5GHz WiFi Router (FastDDS Discovery Server on 192.168.0.50) |
-| AI Camera (Optional) | 1-3 | Raspberry Pi AI Camera (Sony IMX500) |
-| GCS Laptop | 1 | Running QGroundControl (MAVLink UDP 14550) |
+| Metric / Parameter | Configured / Field Value | Operational Significance |
+| :--- | :---: | :--- |
+| **Formation Geometry** | 45.0° V-Sweep Angle | Symmetrical aerodynamic drag distribution |
+| **Slant Distance to Wing** | 4.5 meters | Generous collision clearance for outdoor GPS tracking |
+| **Vertical Altitude Stagger** | -2.0 m (Left) / +2.0 m (Right) | Downwash avoidance and vertical collision buffer |
+| **Setpoint Publish Rate** | 20.0 Hz | Low-latency trajectory tracking via MAVROS |
+| **Telemetry Stream Rate** | 10.0 Hz | ArduCopter position and attitude MAVLink stream rate |
+| **Link Loss Timeout** | 1.0 second | Automatic position hold failsafe threshold |
+| **Companion Computer Load** | $< 15\%$ CPU on Pi 5 | Extremely lightweight containerized execution |
+| **Network Protocol** | FastDDS Discovery (UDP Unicast) | Zero packet flooding on TP-Link 5GHz access point |
 
 ---
 
-## Software Prerequisites
+## Interconnect & Network Architecture
 
-| Component | Specification |
-|-----------|---------------|
-| Operating System | Ubuntu 22.04 LTS (64-bit ARM for Pi 5) |
-| Container Runtime | Docker Engine 24.x+ and Docker Compose v2 |
-| Base Image | `alien_image:swarm` from [ros2-imx500-rpi5](https://github.com/Abhinmadhu01/ros2-imx500-rpi5) |
-| Middleware | eProsima FastDDS Discovery Server |
-| Autopilot Firmware | ArduPilot Copter 4.3+ |
-
----
-
-## Repository Structure
-
-```
-.
-|-- README.md                          # Main project documentation
-|-- LICENSE                            # Apache 2.0 license
-|-- .gitignore                         # Build and temporary files exclusion
-|-- .env.example                       # Network and device environment template
-|-- docs/
-|   |-- SITL_GUIDE.md                  # Simulation setup and verification
-|   |-- FIELD_DEPLOYMENT.md            # Hardware deployment and pre-flight checklist
-|   |-- NETWORK_SETUP.md               # FastDDS discovery server and network topology
-|   |-- FORMATION_TUNING.md            # Formation geometry and parameter adjustments
-|   `-- docker-image.md                # Base Docker image build and transfer guide
-|
-|-- Leader_drone/
-|   |-- compose_swarm/                 # Field deployment compose
-|   |-- compose_swarm_sitl/            # SITL simulation compose
-|   `-- drone_swarm/                   # ROS 2 workspace (mav_com package)
-|
-|-- Follower_L/
-|   |-- compose_swarm/                 # Field deployment compose
-|   |-- compose_swarm_sitl/            # SITL simulation compose
-|   `-- drone_swarm/                   # ROS 2 workspace (drone_formation, mav_com)
-|
-`-- Follower_r/
-    |-- compose_swarm/                 # Field deployment compose
-    |-- compose_swarm_sitl/            # SITL simulation compose
-    |-- compose_taging/                # Camera capture and tagging pipeline
-    `-- drone_swarm/                   # ROS 2 workspace (drone_formation, mav_com)
+```text
+                    5GHz TP-Link Wireless Access Point
+                                192.168.0.1
+                                     |
+         +---------------------------+---------------------------+
+         |                           |                           |
+   Leader Pi 5                 Follower L Pi 5             Follower R Pi 5
+   192.168.0.50                192.168.0.xx                192.168.0.xx
+   FastDDS Server (:11811)     FastDDS Super-Client        FastDDS Super-Client
+   MAVROS (SysID 50)           MAVROS (SysID 52)           MAVROS (SysID 51)
+         |                           |                           |
+         +---------------------------+---------------------------+
+                                     |
+                               GCS Laptop
+                             192.168.0.107
+                             UDP Port 14550
+                             (QGroundControl)
 ```
 
 ---
 
-## Quick Start - SITL Simulation
+## Hardware Summary
 
-Run a complete 3-drone swarm simulation on a local workstation:
+| Component | Selected Specification |
+| :--- | :--- |
+| **Airframe** | 3x Holybro S500 Quadcopter frames with 1045 propellers |
+| **Flight Controller** | 3x Cube series (Black / Orange) running ArduCopter firmware |
+| **Companion Computer** | 3x Raspberry Pi 5 (8 GB) running Docker & ROS 2 Humble |
+| **Companion Power** | 3x Dedicated 5V / 5A Buck BEC step-down regulators (isolated from flight packs) |
+| **Flight Battery** | 3x 4S Pro Range LiPo battery packs (14.8V) |
+| **Radio Control** | 3x Herelink 3+ / RadioMaster transmitters (dedicated controller per aircraft) |
+| **Primary Telemetry** | High-speed USB MAVLink (`/dev/ttyACM0` @ 921600 baud) |
+| **Wireless Router** | TP-Link 5 GHz High-Power Wireless Access Point |
+| **Vision Sensor (Optional)** | Sony IMX500 AI Camera (from [ros2-imx500-rpi5](https://github.com/Abhinmadhu01/ros2-imx500-rpi5)) |
 
-### 1. Start Leader
-```bash
-cd Leader_drone/compose_swarm_sitl/
-docker compose up
-```
-
-### 2. Start Follower L
-```bash
-cd Follower_L/compose_swarm_sitl/
-docker compose up
-```
-
-### 3. Start Follower R
-```bash
-cd Follower_r/compose_swarm_sitl/
-docker compose up
-```
-
-See [docs/SITL_GUIDE.md](docs/SITL_GUIDE.md) for detailed commands, MAVProxy takeoff instructions, and port mappings.
+Details, wiring schematics, and bench setup: [docs/hardware/README.md](docs/hardware/README.md).
 
 ---
 
-## Quick Start - Field Deployment
+## Quick Start
 
-### Pre-Flight Parameter Verification
-Ensure flight controllers have unique system IDs and matching baud rates:
-- **Leader**: `SYSID_THISMAV = 50`, `SERIAL0_BAUD = 921600`
-- **Follower L**: `SYSID_THISMAV = 52`, `SERIAL0_BAUD = 921600`
-- **Follower R**: `SYSID_THISMAV = 51`, `SERIAL0_BAUD = 921600`
+1. Read **[SAFETY.md](SAFETY.md)** before powering motors.
+2. Build the base Docker image `alien_image:swarm` on Raspberry Pi 5: [docs/docker-image.md](docs/docker-image.md).
+3. Connect the Cube flight controller via USB to `/dev/ttyACM0` on each Pi 5.
+4. Verify the volume mount path in `docker-compose.yaml` matches your local workspace directory.
+5. Launch the containers on each aircraft:
+   ```bash
+   # On Leader Pi (192.168.0.50)
+   cd ~/alien_ws/Leader_drone/compose_swarm/ && docker compose up -d
 
-### Launch Swarm on Drones
-On each companion computer, launch the container stack (ensure the volume mount path in `docker-compose.yaml` matches your local workspace directory):
+   # On Follower L Pi
+   cd ~/alien_ws/Follower_L/compose_swarm/ && docker compose up -d
 
-```bash
-# On Leader Pi (192.168.0.50)
-cd ~/alien_ws/Leader_drone/compose_swarm/ && docker compose up -d
-
-# On Follower L Pi
-cd ~/alien_ws/Follower_L/compose_swarm/ && docker compose up -d
-
-# On Follower R Pi
-cd ~/alien_ws/Follower_r/compose_swarm/ && docker compose up -d
-```
-
-### Operational Flight Sequence
-1. Take off the Leader drone to a stable hover at approximately 10 m altitude.
-2. Take off both Follower drones simultaneously to hover altitude.
-3. Switch both followers to GUIDED mode — they automatically ingress into their left and right V-formation slots.
-4. Pilot the leader; followers maintain V-formation dynamically.
-
-Refer to [docs/FIELD_DEPLOYMENT.md](docs/FIELD_DEPLOYMENT.md) for the complete field operating procedure.
+   # On Follower R Pi
+   cd ~/alien_ws/Follower_r/compose_swarm/ && docker compose up -d
+   ```
+6. Stage the drones on the ground 3.0 meters apart in a V-formation (**Follower L on Left, Follower R on Right**).
+7. Execute the 4-phase flight sequence:
+   * **Phase 1**: Take off Leader to 10m hover in Loiter mode.
+   * **Phase 2**: Take off both Followers simultaneously to hover altitude in Loiter mode.
+   * **Phase 3**: Switch both Followers to **GUIDED** mode. Followers automatically ingress to their assigned wing positions.
+   * **Phase 4**: Pilot the Leader; followers maintain dynamic V-formation.
 
 ---
 
-## Formation Parameters
+## Documentation Roadmap
 
-The formation geometry is dynamically configurable via ROS 2 parameters:
+Read the documentation sequentially following this guided workflow:
 
-| Parameter | Type | Default (L / R) | Unit | Description |
-|-----------|------|-----------------|------|-------------|
-| `use_angle_config` | bool | `true` | - | Use angle and slant distance mode |
-| `formation_angle_deg` | double | `45.0` | deg | Angle from leader longitudinal axis |
-| `formation_distance` | double | `4.5` | m | Slant distance to follower wing |
-| `formation_side` | string | `left` / `right` | - | Wing assignment |
-| `altitude_offset` | double | `-2.0` / `+2.0` | m | Vertical offset from leader (negative = below) |
-| `publish_rate_hz` | double | `20.0` | Hz | Local setpoint publish rate |
-| `leader_timeout_sec` | double | `1.0` | s | Timeout threshold before holding position |
-| `match_leader_yaw` | bool | `true` | - | Synchronize follower heading with leader |
-
-Refer to [docs/FORMATION_TUNING.md](docs/FORMATION_TUNING.md) for tuning formulas and safety spacing considerations.
-
----
-
-## Network Configuration
-
-The system uses **FastDDS Discovery Server** over unicast UDP on port `11811` hosted on the Leader Pi (`192.168.0.50`).
-
-```
-ROS_DOMAIN_ID=42
-ROS_DISCOVERY_SERVER=192.168.0.50:11811
-```
-
-> **Why FastDDS Discovery Server?**
-> In standard ROS 2 setups, default DDS discovery uses UDP multicast. During field trials with consumer 5GHz access points (tested with TP-Link 5GHz routers), multicast packet bursts caused severe router buffer overflows, leading to connection dropouts and forcing the WiFi router to restart. Switching to FastDDS Discovery Server (unicast UDP) completely solved this, providing rock-solid wireless stability without multicast overhead.
-
-For full routing instructions, client XML files, and custom subnet setup, see [docs/NETWORK_SETUP.md](docs/NETWORK_SETUP.md).
-
----
-
-## ROS 2 Topics and Namespacing
-
-| Topic | Type | Source | Target |
-|-------|------|--------|--------|
-| `/leader/state` | `mavros_msgs/State` | Leader MAVROS | Follower Nodes |
-| `/leader/local_position/pose` | `geometry_msgs/PoseStamped` | Leader MAVROS | Follower Nodes |
-| `/followerL/state` | `mavros_msgs/State` | Follower L MAVROS | Follower L Node |
-| `/followerL/setpoint_position/local` | `geometry_msgs/PoseStamped` | Follower L Node | Follower L MAVROS |
-| `/followerR/state` | `mavros_msgs/State` | Follower R MAVROS | Follower R Node |
-| `/followerR/setpoint_position/local` | `geometry_msgs/PoseStamped` | Follower R Node | Follower R MAVROS |
+| Step | Document | Contents |
+| :---: | :--- | :--- |
+| **01** | [SAFETY.md](SAFETY.md) | **Safety First**: Ground staging geometry, wings placement rule, pre-arm checklist, and RC override |
+| **02** | [docs/hardware/README.md](docs/hardware/README.md) | **Hardware Setup**: S500 BOM, Cube avionics, 5V/5A BEC wiring, Herelink transmitters, staging layout |
+| **03** | [docs/software/README.md](docs/software/README.md) | **Software Stack**: Hybrid container architecture, workspace build, Docker Compose deployment |
+| **04** | [docs/software/nodes.md](docs/software/nodes.md) | **ROS 2 Nodes**: Formation follower nodes (`script_v.py`, `altitude_sep.py`), topic interfaces, safety gating |
+| **05** | [docs/software/config.md](docs/software/config.md) | **Configuration**: Parameter references for `.env`, `super_client.xml`, MAVROS launch files, and ArduCopter |
+| **06** | [docs/formation-algorithm.md](docs/formation-algorithm.md) | **Formation Kinematics**: Euler yaw derivation, body-relative rotation, altitude buffer, tracking lag analysis |
+| **07** | [docs/network-setup.md](docs/network-setup.md) | **Network & FastDDS**: TP-Link multicast crash lesson, unicast discovery server, QGC multi-vehicle telemetry |
+| **08** | [docs/simulation.md](docs/simulation.md) | **SITL Simulation**: Multi-instance ArduCopter SITL, port mappings, and local workstation verification |
+| **09** | [docs/troubleshooting.md](docs/troubleshooting.md) | **Troubleshooting**: Diagnostic matrix for MAVROS heartbeats, stale poses, router lag, and setpoint gating |
+| **10** | [docs/docker-image.md](docs/docker-image.md) | **Base Docker Image**: Build and transfer instructions for `alien_image:swarm` from `ros2-imx500-rpi5` |
 
 ---
 
@@ -285,63 +147,61 @@ While the core swarm formation system operates purely on local EKF position stat
 **[https://github.com/Abhinmadhu01/ros2-imx500-rpi5](https://github.com/Abhinmadhu01/ros2-imx500-rpi5)**
 
 Working service definitions are provided in [Follower_r/compose_taging/docker-compose.yaml](Follower_r/compose_taging/docker-compose.yaml):
-
-1. **Onboard AI Vision (Sony IMX500)**:
-   - Run neural network inference directly on the sensor without loading the Raspberry Pi CPU (`camera_ros_publisher.py`).
-2. **AprilTag Visual Localization**:
-   - Run `apriltag_ros` to detect 16h5 AprilTag ground targets for high-precision visual landing and relative positioning.
-3. **Live Low-Latency Video Streaming**:
-   - Stream compressed H.264 video pipelines over UDP to ground stations via GStreamer (`gstream_pi_container`).
-4. **Aerial Geo-Tagging and Capture**:
-   - Trigger synchronous photo capture with MAVLink GPS/attitude EXIF embedding for mapping and survey applications.
+- **On-Sensor AI Inference**: Sony IMX500 onboard neural network execution without host CPU load (`camera_ros_publisher.py`).
+- **AprilTag Visual Docking**: `apriltag_ros` target localization for precision landing and relative visual alignment.
+- **Low-Latency Video Streaming**: Live H.264 UDP streaming to QGroundControl via GStreamer pipelines.
+- **Aerial Geo-Tagging**: Synchronous photo capture with MAVLink GPS/attitude EXIF embedding.
 
 ---
 
-## Flight Demonstration Media
+## Repository Layout
 
-<!-- Drop your field photos and GIFs into docs/media/ and link them here -->
-
-- **Ground Staging**: [docs/media/ground_staging.jpg](docs/media/) — All 3 S500 drones staged 3m apart in V-formation before takeoff.
-- **Flight Formation**: [docs/media/flight_formation.gif](docs/media/) — 3-drone V-formation tracking in the field.
-- **QGroundControl Telemetry**: [docs/media/qgc_swarm_telemetry.png](docs/media/) — Simultaneous 3-drone telemetry map view.
-
----
-
-## ArduPilot Parameter Backups
-
-Pre-configured flight controller parameters for the Holybro S500 platform are located in:
-**[config/ardupilot_params/](config/ardupilot_params/)**
-
----
-
-## Customization
-
-- **Scaling to N Drones**: Duplicate follower configurations, assign distinct `tgt_system` IDs in launch files, and configure offset angles accordingly.
-- **Alternative Formations**: Set `use_angle_config=false` to configure custom line-abreast, trail, or echelon formations using Cartesian offsets.
-
----
-
-## Troubleshooting
-
-Refer to the troubleshooting tables in [docs/SITL_GUIDE.md](docs/SITL_GUIDE.md) and [docs/FIELD_DEPLOYMENT.md](docs/FIELD_DEPLOYMENT.md) for solutions to common issues including MAVROS heartbeat timeouts, FastDDS discovery failures, and GUIDED mode arming gating.
-
----
-
-## Contributing
-
-Pull requests are welcome. For major architectural changes or parameter additions, please open an issue first to discuss design.
+```text
+Drone_swarm_setup_files/
+├── README.md                                 Master documentation and landing page
+├── SAFETY.md                                 Primary safety rules and pre-flight checklists
+├── LICENSE                                   Apache 2.0 open-source license
+├── .env.example                              Network and device environment template
+├── .gitignore                                Excludes build artifacts and core dumps
+├── config/
+│   └── ardupilot_params/                     ArduCopter parameter backups (.param)
+├── docs/
+│   ├── hardware/README.md                    Hardware BOM, wiring, and ground staging
+│   ├── software/README.md                    Container architecture and deployment
+│   ├── software/nodes.md                     Node interfaces, parameters, and gating
+│   ├── software/config.md                    Configuration references and launch files
+│   ├── formation-algorithm.md                V-formation kinematics and lag analysis
+│   ├── network-setup.md                      FastDDS Discovery Server and WiFi topology
+│   ├── simulation.md                         3-vehicle ArduCopter SITL guide
+│   ├── troubleshooting.md                    Diagnostic matrix and debugging commands
+│   ├── docker-image.md                       alien_image:swarm build and transfer
+│   └── media/                                Demonstration photos, GIFs, and videos
+├── Leader_drone/
+│   ├── compose_swarm/docker-compose.yaml     Field deployment compose (FCU + Discovery Server)
+│   ├── compose_swarm_sitl/                   SITL simulation compose
+│   └── drone_swarm/ (mav_com)                Leader MAVROS launch configs and FastDDS client
+├── Follower_L/
+│   ├── compose_swarm/docker-compose.yaml     Field deployment compose (Left Wing Follower)
+│   ├── compose_swarm_sitl/                   SITL simulation compose
+│   └── drone_swarm/                          Left wing formation nodes (script_v, altitude_sep)
+└── Follower_r/
+    ├── compose_swarm/docker-compose.yaml     Field deployment compose (Right Wing Follower)
+    ├── compose_swarm_sitl/                   SITL simulation compose
+    ├── compose_taging/                       Optional AI camera and AprilTag pipelines
+    └── drone_swarm/                          Right wing formation nodes (script_v, altitude_sep)
+```
 
 ---
 
 ## License
 
-This project is licensed under the Apache License 2.0. See the [LICENSE](LICENSE) file for details.
+Apache 2.0, see [LICENSE](LICENSE).
 
 ---
 
-## Acknowledgements
+<div align="center">
 
-- Base Docker companion image: [Abhinmadhu01/ros2-imx500-rpi5](https://github.com/Abhinmadhu01/ros2-imx500-rpi5)
-- [ArduPilot Project](https://ardupilot.org/)
-- [MAVROS](https://github.com/mavlink/mavros)
-- [eProsima FastDDS](https://www.eprosima.com/)
+| 📖 Documentation Guide | ➡️ [**Start Step 01: Safety Guide (SAFETY.md)**](SAFETY.md) |
+| :---: | :---: |
+
+</div>

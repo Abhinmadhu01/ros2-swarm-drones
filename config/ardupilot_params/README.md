@@ -15,3 +15,4 @@ Place your ArduPilot parameter backup files (`.param`) in this directory.
 - `PSC_POSXY_P`: Position controller P-gain
 - `FRAME_CLASS`: 1 (Quad)
 - `FRAME_TYPE`: 1 (X-frame)
+

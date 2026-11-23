@@ -1,4 +1,4 @@
-# Docker Image Specification and Build Guide
+# Docker Image Specification & Build Guide
 
 The swarm system runs inside containerized environments built for Raspberry Pi 5 companion computers.
 
@@ -75,3 +75,12 @@ alien_image    swarm    ...    ...    ...
 ```
 
 Once verified, the swarm compose files (`docker-compose.yaml`) will run out-of-the-box without pulling from external registries.
+
+---
+
+<div align="center">
+
+| [Previous: **09 - Troubleshooting Guide**](troubleshooting.md) | [**Documentation Roadmap**](../README.md#documentation-roadmap) | [Next: **01 - Safety Guide (SAFETY.md)**](../SAFETY.md) |
+| :--- | :---: | ---: |
+
+</div>
