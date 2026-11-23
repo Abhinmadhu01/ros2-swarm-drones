@@ -61,6 +61,17 @@ docker exec -it script_followerR bash -c \
 
 ## Flight Verification
 
+<p align="center">
+  <img src="images/simulation/sitl_swarm_formation.png" width="850" alt="3-Drone SITL Swarm Simulation in V-Formation" />
+  <br>
+  <em>Multi-vehicle SITL simulation: Leader and two followers holding dynamic 45° V-formation across ArduCopter instances in QGroundControl.</em>
+</p>
+
+### Simulation Video Recording
+A screencast recording demonstrating the 3-drone swarm takeoff and formation tracking in SITL simulation is available at:
+- **[docs/media/sitl_swarm_screencast.webm](media/sitl_swarm_screencast.webm)** (27 MB, WebM format)
+
+### Operating Procedure
 Connect QGroundControl to UDP port 14550:
 1. Arm and take off the Leader drone to 10m altitude in GUIDED mode.
 2. Arm Follower L and Follower R and switch them to GUIDED mode.
@@ -74,3 +85,4 @@ Connect QGroundControl to UDP port 14550:
 | :--- | :---: | ---: |
 
 </div>
+

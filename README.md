@@ -7,9 +7,9 @@ Leader-follower formation flight, dynamic V-formation tracking, and FastDDS disc
 Developed by Abhin M for ICFOSS. Released under the Apache 2.0 license.
 
 <p align="center">
-  <img src="docs/media/flight_formation.gif" width="600" alt="3-Drone Swarm Flying in V-Formation" />
+  <img src="docs/images/simulation/sitl_swarm_formation.png" width="850" alt="3-Drone Swarm SITL Simulation in V-Formation" />
   <br>
-  <em>Holybro S500-based autonomous drone swarm: 3x Raspberry Pi 5 companion computers with Cube flight controllers and Herelink telemetry flying in dynamic 45° V-formation.</em>
+  <em>Autonomous 3-drone swarm: Software-In-The-Loop (SITL) simulation validating dynamic 45° V-formation tracking across three ArduCopter instances and MAVROS.</em>
 </p>
 
 ---
