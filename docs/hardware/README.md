@@ -88,3 +88,4 @@ The Raspberry Pi 5 requires up to 5A at 5.0V under peak CPU / networking loads. 
 | :--- | :---: | ---: |
 
 </div>
+

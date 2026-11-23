@@ -62,14 +62,15 @@ docker exec -it script_followerR bash -c \
 ## Flight Verification
 
 <p align="center">
-  <img src="images/simulation/sitl_swarm_formation.png" width="850" alt="3-Drone SITL Swarm Simulation in V-Formation" />
+  <img src="images/simulation/swarm_sitl_formation_flight.png" width="850" alt="3-Drone SITL Swarm Simulation in V-Formation" />
   <br>
   <em>Multi-vehicle SITL simulation: Leader and two followers holding dynamic 45° V-formation across ArduCopter instances in QGroundControl.</em>
 </p>
 
-### Simulation Video Recording
-A screencast recording demonstrating the 3-drone swarm takeoff and formation tracking in SITL simulation is available at:
-- **[docs/media/sitl_swarm_screencast.webm](media/sitl_swarm_screencast.webm)** (27 MB, WebM format)
+### Simulation Media Recordings
+Recordings demonstrating the 3-drone swarm takeoff and formation tracking in SITL simulation:
+- **Hero Flight Animation**: [docs/media/swarm_sitl_formation_hero.gif](media/swarm_sitl_formation_hero.gif) (4.5 MB, looping animated GIF)
+- **Full Video Screencast**: [docs/media/swarm_sitl_formation_flight.webm](media/swarm_sitl_formation_flight.webm) (27 MB, WebM format)
 
 ### Operating Procedure
 Connect QGroundControl to UDP port 14550:
