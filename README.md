@@ -4,7 +4,7 @@ Leader-follower formation flight, dynamic V-formation tracking, and FastDDS disc
 
 > **Read [SAFETY.md](SAFETY.md) before you power the drones.** During autonomous operation, switching follower flight controllers to **GUIDED** mode engages automatic trajectory ingress to track the Leader. Always observe strict 3-meter ground staging rules (Left Wing on Left, Right Wing on Right) to prevent collision trajectories upon takeoff.
 
-Developed by Abhin M for ICFOSS. Released under the Apache 2.0 license.
+Developed by Abhin M for ICFOSS. Released under the MIT license.
 
 <p align="center">
   <img src="docs/images/overview/swarm_sitl_formation_hero.gif" width="720" alt="3-Drone Autonomous Swarm Flying in V-Formation" />
@@ -24,17 +24,27 @@ Developed by Abhin M for ICFOSS. Released under the Apache 2.0 license.
 6. **Multi-Vehicle Telemetry in QGroundControl**: All three aircraft simultaneously stream MAVLink telemetry to a single GCS station laptop over UDP port 14550 with unique system IDs (`50`, `52`, `51`).
 
 ```mermaid
-flowchart TD
-    A[Phase 1: Leader Takeoff to 10m Hover] --> B[Phase 2: Simultaneous Followers Takeoff]
-    B --> C[Phase 3: Switch Followers to GUIDED Mode]
-    C --> D{Leader Pose Received?}
-    D -- Yes --> E[Compute Body-Relative 45° V-Offset @ 20 Hz]
-    E --> F[Apply Altitude Stagger Buffer: ±2.0m]
-    F --> G[Publish to /followerX/setpoint_position/local]
-    G --> H[MAVROS Streams to ArduCopter GUIDED Controller]
-    H --> D
-    D -- No > 1.0s --> I[Failsafe: Freeze & Hold Last Known Setpoint]
-    I --> D
+flowchart LR
+    subgraph Takeoff["1. Takeoff & Ingress"]
+        A["Leader 10m Hover"] --> B["Followers Hover"] --> C["Followers GUIDED"]
+    end
+
+    subgraph Loop["2. V-Formation Loop (20 Hz)"]
+        D["Leader Pose\n(MAVROS)"] --> E["Body 45° Offset\n+ Stagger (±2m)"] --> F["Setpoint Stream\n(MAVROS)"]
+    end
+
+    subgraph Safety["3. Failsafe"]
+        G["Loss > 1.0s:\nHold Position"]
+    end
+
+    C --> D
+    F -. Dynamic Loop .-> D
+    D -. Timeout .-> G
+    G -. Restored .-> D
+
+    style Takeoff fill:#f8fafc,stroke:#94a3b8,stroke-width:1px
+    style Loop fill:#eff6ff,stroke:#3b82f6,stroke-width:1.5px
+    style Safety fill:#fef2f2,stroke:#ef4444,stroke-width:1px
 ```
 
 ---
@@ -195,7 +205,7 @@ Drone_swarm_setup_files/
 
 ## License
 
-Apache 2.0, see [LICENSE](LICENSE).
+MIT, see [LICENSE](LICENSE).
 
 ---
 
