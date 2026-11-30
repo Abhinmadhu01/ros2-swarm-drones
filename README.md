@@ -89,6 +89,14 @@ flowchart LR
 
 ## Hardware Summary
 
+<p align="center">
+  <img src="docs/images/hardware/all_three_swarm_drone_fully_hardware_assembly_setup_front_angled_view.png" width="48%" alt="Complete 3-Drone Swarm Bench Hardware Setup" />
+  &nbsp;
+  <img src="docs/images/hardware/follower_drone_complete_hardware_setup_45degree_side_angel_shot.png" width="48%" alt="Follower Drone Close-up Setup" />
+  <br>
+  <em>Left: All 3 Holybro S500 quadcopters assembled on the lab bench with Cube Orange+ autopilots and Raspberry Pi 5 companion computers. Right: Follower drone avionics close-up showing vibration isolation, power wiring, and GPS mast.</em>
+</p>
+
 | Component | Selected Specification |
 | :--- | :--- |
 | **Airframe** | 3x Holybro S500 Quadcopter frames with 1045 propellers |
@@ -223,6 +231,12 @@ This workflow verifies the complete 3-drone swarm stack across three Raspberry P
 2. **Ground Staging Geometry**:
    - Stage the drones 3.0 meters apart in a forward-facing V-formation.
    - **CRITICAL WINGS RULE**: Place **Follower L strictly on the Left Wing** and **Follower R strictly on the Right Wing**. Inverting positions creates an intersecting collision trajectory upon engaging GUIDED mode.
+
+   <p align="center">
+     <img src="docs/images/hardware/swarm_field_test_all_three_drones_side_close_up_shot.png" width="650" alt="Field Swarm Staged on Helipads" />
+     <br>
+     <em>Field flight test: S500 quadcopters staged on launch pads ready for autonomous formation flight.</em>
+   </p>
 3. **Launch Production Containers**:
    ```bash
    # On Leader Pi (192.168.0.50)

@@ -6,6 +6,12 @@ Detailed guide to the multi-vehicle wireless network topology, FastDDS Discovery
 
 ## Network Architecture
 
+<p align="center">
+  <img src="images/hardware/swarm_field_test_with_router_roter_placed_center.png" width="750" alt="Field Swarm Network Setup with Elevated Central Router" />
+  <br>
+  <em>Field wireless network deployment: The TP-Link 5 GHz access point is mounted on a central tripod stand to provide direct Line-of-Sight (LoS) RF propagation and eliminate ground reflection loss across the swarm flight area.</em>
+</p>
+
 ```text
                     5GHz TP-Link Wireless Access Point
                                 192.168.0.1

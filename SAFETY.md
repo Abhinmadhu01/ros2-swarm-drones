@@ -11,6 +11,12 @@ Operating an autonomous multi-drone swarm involves simultaneous proximity flight
    * **CRITICAL RULE**: Follower L **must** be placed on the left wing and Follower R **must** be placed on the right wing relative to the forward launch heading.
    * **Never swap drone positions**: If Follower L is placed on the right and Follower R on the left, their flight paths will cross upon engaging GUIDED mode, leading to an imminent mid-air collision during ingress.
 
+   <p align="center">
+     <img src="docs/images/hardware/field_swarm_setup.jpeg" width="600" alt="Field Ground Staging Layout" />
+     <br>
+     <em>Visual field staging confirmation: Follower L on Left, Leader in center/front, Follower R on Right.</em>
+   </p>
+
 2. **Dedicated Manual RC Override for Every Drone**:
    * **Maintain 3 active, independent RC transmitters** (Herelink / standard RC), with one designated safety operator per vehicle.
    * Keep hands on the transmitter gimbals at all times during autonomous flight.
