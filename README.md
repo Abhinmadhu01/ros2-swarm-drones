@@ -7,9 +7,11 @@ Leader-follower formation flight, dynamic V-formation tracking, and FastDDS disc
 Developed by Abhin M for ICFOSS. Released under the MIT license.
 
 <p align="center">
-  <img src="docs/images/overview/swarm_sitl_formation_hero.gif" width="720" alt="3-Drone Autonomous Swarm Flying in V-Formation" />
+  <img src="docs/media/3_drone_with_movements.gif" height="420" alt="Autonomous 3-Drone Swarm Flying in Field Formation" />
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="docs/images/overview/swarm_sitl_formation_hero.gif" height="420" alt="3-Drone Swarm SITL Simulation in V-Formation" />
   <br>
-  <em>Autonomous 3-drone swarm: Software-In-The-Loop (SITL) simulation validating dynamic 45° V-formation tracking across three ArduCopter instances and MAVROS.</em>
+  <em>Left: Real-world outdoor 3-drone autonomous swarm flight demonstration executing dynamic V-formation tracking. Right: Multi-vehicle SITL simulation validating coordinate ingress and yaw-aligned trajectory tracking.</em>
 </p>
 
 ---

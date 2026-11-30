@@ -154,9 +154,11 @@ In outdoor multi-drone deployments, radio wave propagation at 5 GHz is sensitive
 ## Field Operation & Ground Control Monitoring
 
 <p align="center">
-  <img src="../images/hardware/field_swarm_intial_test.jpeg" width="650" alt="Field Swarm Initial Test and GCS Telemetry" />
+  <img src="../media/3_drone_with_movements.gif" width="340" alt="Autonomous 3-Drone Formation Flight" />
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <img src="../images/hardware/field_swarm_intial_test.jpeg" width="480" alt="Field Swarm Initial Test and GCS Telemetry" />
   <br>
-  <em>Field test deployment: Operator GCS laptop receiving real-time multi-vehicle GPS lock and telemetry with the staged 3-drone swarm in the background.</em>
+  <em>Left: Live outdoor autonomous 3-drone swarm formation flight demonstrating dynamic leader-follower tracking. Right: Operator GCS laptop receiving real-time multi-vehicle GPS lock and telemetry with the staged swarm in the background.</em>
 </p>
 
 ---

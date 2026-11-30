@@ -51,6 +51,12 @@ $$z_{\text{setpoint}} = l_z + d_{\text{altitude\_offset}}$$
 
 Where $d_{\text{altitude\_offset}}$ is configured as $-2.0\text{ m}$ for Follower L and $+2.0\text{ m}$ for Follower R.
 
+<p align="center">
+  <img src="media/3_drone_with_movements.gif" width="360" alt="Autonomous 3-Drone Formation Flight" />
+  <br>
+  <em>Field validation of dynamic V-formation kinematics: Follower L and Follower R continuously computing and tracking body-relative setpoints relative to the moving Leader.</em>
+</p>
+
 ---
 
 ## Tracking Lag Analysis
