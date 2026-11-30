@@ -1,4 +1,4 @@
-# Decentralized Autonomous Drone Swarm System (ROS 2 & ArduPilot)
+# Centralized Autonomous Drone Swarm System (ROS 2 & ArduPilot)
 
 Leader-follower formation flight, dynamic V-formation tracking, and FastDDS discovery for 3 ArduCopter quadcopters, built on ROS 2 Humble and MAVROS. The system runs on Raspberry Pi 5 companion computers equipped with Cube flight controllers, Herelink telemetry, and 5 GHz wireless networking.
 
