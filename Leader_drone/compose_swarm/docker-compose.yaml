@@ -1,6 +1,6 @@
 services:
   discovery_server:
-    image: alien_image:swarm
+    image: ros2-imx500-rpi5:swarm
     container_name: discovery_server
     network_mode: "host"
     environment:
@@ -8,7 +8,7 @@ services:
     command: fastdds discovery -i 0 -p 11811
 
   mavros_leader:
-    image: alien_image:swarm
+    image: ros2-imx500-rpi5:swarm
     container_name: mavros_leader
     user: "ros"
     network_mode: "host"

@@ -50,7 +50,7 @@ The discovery server is launched as a dedicated service in the Leader's `docker-
 
 ```yaml
 discovery_server:
-  image: alien_image:swarm
+  image: ros2-imx500-rpi5:swarm
   container_name: discovery_server
   network_mode: "host"
   environment:

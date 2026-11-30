@@ -11,14 +11,14 @@ The system uses containerized deployments on each Raspberry Pi 5 to ensure consi
 ```text
 Raspberry Pi 5 (Host OS: 64-bit Ubuntu 22.04 / Raspberry Pi OS)
   └── Docker Engine & Compose v2
-        └── Container: alien_image:swarm (from Abhinmadhu01/ros2-imx500-rpi5)
+        └── Container: ros2-imx500-rpi5:swarm (from Abhinmadhu01/ros2-imx500-rpi5)
               ├── ROS 2 Humble Base
               ├── FastDDS Discovery Server (Leader) / Super-Client (Followers)
               ├── MAVROS (/dev/ttyACM0 @ 921600 baud)
               └── Formation Controller Node (drone_formation)
 ```
 
-The base image `alien_image:swarm` is built locally using the repository:
+The base image `ros2-imx500-rpi5:swarm` (or `:base`) is built locally using the repository:
 **[https://github.com/Abhinmadhu01/ros2-imx500-rpi5](https://github.com/Abhinmadhu01/ros2-imx500-rpi5)**
 
 ---

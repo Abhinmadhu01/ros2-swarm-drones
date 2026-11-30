@@ -1,13 +1,13 @@
 # Docker Image Specification & Build Guide
 
-The swarm system runs inside containerized environments built for Raspberry Pi 5 companion computers.
+The swarm system runs inside containerized environments built for Raspberry Pi 5 companion computers using the base image `ros2-imx500-rpi5:swarm` (or `ros2-imx500-rpi5:base`).
 
 ---
 
 ## Base Image Repository
 
 > [!IMPORTANT]
-> The Docker image `alien_image:swarm` is **not hosted on Docker Hub**. It is built from the source repository:
+> The Docker image `ros2-imx500-rpi5:swarm` (or `:base`) is **not hosted on Docker Hub**. It is built from the source repository:
 >
 > **[https://github.com/Abhinmadhu01/ros2-imx500-rpi5](https://github.com/Abhinmadhu01/ros2-imx500-rpi5)**
 
@@ -34,12 +34,17 @@ cd ros2-imx500-rpi5
 Build and tag it with the exact name referenced by the swarm compose files:
 
 ```bash
-docker build -t alien_image:swarm .
+docker build -t ros2-imx500-rpi5:swarm .
+```
+
+If you need the base image without swarm additions:
+```bash
+docker build -t ros2-imx500-rpi5:base .
 ```
 
 If you are cross-building on an x86_64 workstation for Raspberry Pi 5:
 ```bash
-docker buildx build --platform linux/arm64 -t alien_image:swarm --load .
+docker buildx build --platform linux/arm64 -t ros2-imx500-rpi5:swarm --load .
 ```
 
 ---
@@ -50,13 +55,13 @@ To avoid building the Docker image on all three Raspberry Pis, build it once and
 
 ```bash
 # 1. Save and compress the image
-docker save alien_image:swarm | gzip > alien_image_swarm.tar.gz
+docker save ros2-imx500-rpi5:swarm | gzip > ros2_imx500_rpi5_swarm.tar.gz
 
 # 2. Transfer archive to Follower L and Follower R over WiFi or SCP
-scp alien_image_swarm.tar.gz rpios5@<follower-ip>:~/
+scp ros2_imx500_rpi5_swarm.tar.gz rpios5@<follower-ip>:~/
 
 # 3. Load the image on each follower Pi
-ssh rpios5@<follower-ip> "docker load < ~/alien_image_swarm.tar.gz"
+ssh rpios5@<follower-ip> "docker load < ~/ros2_imx500_rpi5_swarm.tar.gz"
 ```
 
 ---
@@ -66,12 +71,12 @@ ssh rpios5@<follower-ip> "docker load < ~/alien_image_swarm.tar.gz"
 Run this check on each drone to verify image availability:
 
 ```bash
-docker images | grep alien_image
+docker images | grep ros2-imx500-rpi5
 ```
 
 Expected output:
 ```
-alien_image    swarm    ...    ...    ...
+ros2-imx500-rpi5    swarm    ...    ...    ...
 ```
 
 Once verified, the swarm compose files (`docker-compose.yaml`) will run out-of-the-box without pulling from external registries.

@@ -1,6 +1,6 @@
 services:
   camera_start_container:
-    image: alien_image:testing
+    image: ros2-imx500-rpi5:swarm
     container_name: camera_start
     user: "ros"
     privileged: true
@@ -21,7 +21,7 @@ services:
     command: python3 /home/ros/scripts/camera/camera_ros_publisher.py
 
   # arducamera_start_container:
-  #   image: alien_image:testing
+  #   image: ros2-imx500-rpi5:swarm
   #   container_name: arducamera_start
   #   user: "ros"
   #   privileged: true
@@ -40,7 +40,7 @@ services:
   #   command: python3 /home/ros/scripts/arducam_ros_publisher.py
 
   # mavros_container:
-  #   image: alien_image:testing
+  #   image: ros2-imx500-rpi5:swarm
   #   container_name: mavros_start
   #   user: "ros"
   #   network_mode: "host"
@@ -55,7 +55,7 @@ services:
   #   command: bash -c "ros2 run mavros mavros_node --ros-args \ -p fcu_url:="$$MAV_DEVICE" \ -p target_system_id:=71 \ -p target_component_id:=1 \ -p gcs_url:=udp://@$$GCS_IP:14550"
 
   gstream_pi_container:
-    image: alien_image:testing
+    image: ros2-imx500-rpi5:swarm
     container_name: gstream_pi_start
     user: "ros"
     network_mode: "host"
@@ -69,7 +69,7 @@ services:
     command: bash -c 'python3 /home/ros/scripts/gs_st.py'
 
   # gstream_with_nadir_container:
-  #   image: alien_image:testing
+  #   image: ros2-imx500-rpi5:swarm
   #   container_name: gstream_with_nadir_start
   #   user: "ros"
   #   network_mode: "host"
@@ -84,7 +84,7 @@ services:
   #   command: bash -c 'python3 /home/ros/scripts/gs_st_withnadir.py'
 
   # geo_tagging_container:
-  #   image: alien_image:testing
+  #   image: ros2-imx500-rpi5:swarm
   #   container_name: geo_tagging_start
   #   user: "ros"
   #   network_mode: "host"
@@ -99,7 +99,7 @@ services:
   #   command: bash -c 'python3 /home/ros/scripts/gs_with_tag_29_tagging.py'
 
   # apriltag_container:
-  #   image: alien_image:testing
+  #   image: ros2-imx500-rpi5:swarm
   #   container_name: apriltag_start
   #   user: "ros"
   #   network_mode: "host"
@@ -110,7 +110,7 @@ services:
   #   command: ros2 run apriltag_ros apriltag_node --ros-args -r image_rect:=/camera/image_raw -r camera_info:=/camera/camera_info --params-file /home/ros/scripts/tags_16h5forgsd.yaml
 
   # aerial_capture_container:
-  #   image: alien_image:testing
+  #   image: ros2-imx500-rpi5:swarm
   #   container_name: aerial_capture_start
   #   user: "ros"
   #   network_mode: "host" # allows typing  c / a 7.5 / q  commands

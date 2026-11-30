@@ -1,6 +1,6 @@
 services:
   ardupilot_sitl:
-    image: alien_image:swarm
+    image: ros2-imx500-rpi5:swarm
     container_name: ardupilot_sitl
     user: "ros"
     privileged: true
@@ -22,7 +22,7 @@ services:
     command: bash -c 'sudo ln -sf /usr/bin/python3 /usr/bin/python && Tools/autotest/sim_vehicle.py -v ArduCopter -f quad --sysid=1 --instance 0 --no-mavproxy'
 
   discovery_server:
-    image: alien_image:swarm
+    image: ros2-imx500-rpi5:swarm
     container_name: discovery_server
     network_mode: "host"
     environment:
@@ -30,7 +30,7 @@ services:
     command: fastdds discovery -i 0 -p 11811
 
   mavros_leader:
-    image: alien_image:swarm
+    image: ros2-imx500-rpi5:swarm
     container_name: mavros_leader
     user: "ros"
     network_mode: "host"

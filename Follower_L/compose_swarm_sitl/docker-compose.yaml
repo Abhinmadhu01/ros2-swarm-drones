@@ -1,6 +1,6 @@
 services:
   ardupilot_sitl:
-    image: alien_image:swarm
+    image: ros2-imx500-rpi5:swarm
     container_name: ardupilot_sitl
     user: "ros"
     privileged: true
@@ -21,7 +21,7 @@ services:
     command: bash -c 'sudo ln -sf /usr/bin/python3 /usr/bin/python && Tools/autotest/sim_vehicle.py -v ArduCopter -f quad  --sysid=2 --instance 1 --no-mavproxy'
 
   mavros_followerL:
-    image: alien_image:swarm
+    image: ros2-imx500-rpi5:swarm
     container_name: mavros_followerL
     user: "ros"
     network_mode: "host"

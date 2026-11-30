@@ -1,6 +1,6 @@
 services:
   mavros_followerR:
-    image: alien_image:swarm
+    image: ros2-imx500-rpi5:swarm
     container_name: mavros_followerR
     user: "ros"
     network_mode: "host"
@@ -17,7 +17,7 @@ services:
     command: bash -c "source /opt/ros/humble/setup.bash && colcon build && source install/setup.bash && ros2 launch mav_com followerR_apm.launch"
 
   followerR_follow:
-    image: alien_image:swarm
+    image: ros2-imx500-rpi5:swarm
     container_name: script_followerR
     user: "ros"
     network_mode: "host"

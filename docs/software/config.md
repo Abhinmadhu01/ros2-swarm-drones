@@ -23,8 +23,8 @@ ROS_DOMAIN_ID=42
 FCU_DEVICE=/dev/ttyACM0
 FCU_BAUD=921600
 
-# Base Docker Image
-SWARM_DOCKER_IMAGE=alien_image:swarm
+# Base Docker Image (ros2-imx500-rpi5:swarm or ros2-imx500-rpi5:base)
+SWARM_DOCKER_IMAGE=ros2-imx500-rpi5:swarm
 ```
 
 ---
@@ -77,7 +77,7 @@ Launch files are located in `src/mav_com/launch/`:
 
 ---
 
-## 4. ArduCopter Autopilot Parameters
+## 4. ArduCopter Autopilot Parameters & Telemetry Stream Rates
 
 Configure these parameters via Mission Planner or QGroundControl on each Cube flight controller:
 
@@ -87,10 +87,32 @@ Configure these parameters via Mission Planner or QGroundControl on each Cube fl
 | `SERIAL0_BAUD` | `921600` | High-speed USB communication baud rate |
 | `SR0_POSITION` | `10` | Streams local/global position telemetry at 10 Hz |
 | `SR0_EXTRA1` | `10` | Streams vehicle attitude quaternion at 10 Hz |
+| `SR0_RAW_SENS` | `2` | Streams IMU / sensor telemetry at 2 Hz |
+| `SR0_EXT_STAT` | `2` | Streams extended status telemetry at 2 Hz |
 | `FRAME_CLASS` | `1` | Quadcopter configuration |
 | `FRAME_TYPE` | `1` | X-frame motor configuration |
 | `FS_GCS_ENABLE` | `1` | Failsafe on GCS connection timeout |
 | `FS_THR_ENABLE` | `1` | Failsafe on RC signal loss |
+
+### QGroundControl Stream Rate Configuration
+
+In QGroundControl (**Application Settings $\to$ Telemetry $\to$ Stream Rates (ArduPilot Only)**), you have two operational modes:
+
+<p align="center">
+  <img src="../images/overview/qgc_stream_rate_controlled_by_vehicle_enabled.png" width="48%" alt="QGC Controlled By Vehicle Enabled" />
+  &nbsp;
+  <img src="../images/overview/qgc_stream_rate_controlled_by_vehicle.png" width="48%" alt="QGC Controlled By Vehicle Disabled - Controllable Parameters" />
+  <br>
+  <em>Left: "Controlled By vehicle" enabled (advisable: permanently set SR0 parameters in Full Parameter List to ≥10 Hz). Right: "Controlled By vehicle" disabled (manually set QGC stream rate dropdowns to ≥10 Hz).</em>
+</p>
+
+1. **Controlled By Vehicle (Advisable)**:
+   - Toggle **"Controlled By vehicle" to ENABLED** (left image).
+   - Because default firmware states may initialize streams to 0 Hz, permanently configure the stream rate parameters in the **Full Parameter List** (`SR0_POSITION=10`, `SR0_EXTRA1=10`).
+   - *Why advisable*: The flight controller independently streams at high frequency on boot without relying on QGroundControl to command or maintain the rates.
+2. **Controlled Over QGC**:
+   - Toggle **"Controlled By vehicle" to DISABLED** (right image).
+   - Manually set the unlocked stream rate dropdowns: **Position $\ge 10\text{ Hz}$** and **Extra 1 $\ge 10\text{ Hz}$**.
 
 ---
 
